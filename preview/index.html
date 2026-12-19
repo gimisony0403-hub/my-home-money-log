@@ -329,16 +329,18 @@ function backupCardAliases(){
 function restorePreviousCardAliases(){
  try{
   const history=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases_history')||'[]');
-  if(!history.length){$('cardAliasStatus').textContent='복구할 이전 백업이 아직 없어요. 이 기능을 추가한 뒤 저장된 백업부터 복구할 수 있어요.';return;}
-  const previous=history[history.length-1].data;
-  if(!previous||typeof previous!=='object'||Array.isArray(previous)){ $('cardAliasStatus').textContent='백업 데이터가 올바르지 않아요.';return;}
-  backupCardAliases();
-  cardAliases=previous;
+  if(!Array.isArray(history)||!history.length){$('cardAliasStatus').textContent='복구할 이전 백업이 없어요. 이 기기에 저장된 백업을 찾지 못했어요.';return;}
+  // 반드시 현재 데이터에 손대기 전에 마지막 백업을 확보한다.
+  const previousEntry=history[history.length-1];
+  const previous=previousEntry&&previousEntry.data;
+  if(!previous||typeof previous!=='object'||Array.isArray(previous)||!Object.keys(previous).length){$('cardAliasStatus').textContent='복구 가능한 별칭 백업이 없거나 데이터가 비어 있어요.';return;}
+  cardAliases=JSON.parse(JSON.stringify(previous));
   localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));
   renderCardAliasRows();
+  renderDailyAuthorOptions('');
   updateDailyCardOptions($('dailyCard').value);
-  $('cardAliasStatus').textContent='이전 백업의 별칭 '+Object.keys(cardAliases).length+'개를 복구했어요.';
- }catch(e){$('cardAliasStatus').textContent='백업을 읽지 못했어요.'}
+  $('cardAliasStatus').textContent='이전 백업('+Object.keys(cardAliases).length+'개)을 복구했어요. 별칭 저장을 누르지 않아도 적용돼요.';
+ }catch(e){$('cardAliasStatus').textContent='백업을 읽지 못했어요. 백업 데이터 형식을 확인해 주세요.'}
 }
 function saveCardAliasRows(showMessage=true){
  const result=readCardAliasDraft();
