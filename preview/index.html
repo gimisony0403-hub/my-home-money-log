@@ -277,14 +277,13 @@ async function joinSharedRoom(){const code=prompt('남편에게 받은 초대코
 $('saveFirebaseConfig').onclick=async()=>{try{const user=await ensureFirebase();if(savedRoom){const memberRef=firebase.database().ref('rooms/'+savedRoom+'/members/'+user.uid);await memberRef.set(true);remoteRef=firebase.database().ref('rooms/'+savedRoom+'/data');await remoteRef.transaction(current=>mergeDB(normalizeDb(current||{}),db));const snap=await remoteRef.once('value');db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();attachRoom(savedRoom);render();}else{setSyncStatus('Firebase 설정을 저장했어요. 이제 공동 가계부를 만들거나 초대코드로 참여하세요.','설정 완료')}}catch(e){setSyncStatus(e.message||'설정에 실패했어요.','연결 실패')}};
 $('createRoom').onclick=createSharedRoom;$('joinRoom').onclick=joinSharedRoom;
 $('memberName').onchange=e=>localStorage.setItem('preview_moneylog_member_name',e.target.value.trim());
-let cardAliases=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases')||'{}');
+let cardAliases={};
+try{const savedAliases=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases')||'{}');if(savedAliases&&typeof savedAliases==='object'&&!Array.isArray(savedAliases))cardAliases=savedAliases;}catch(e){console.warn('카드 별칭 데이터 읽기 실패',e)}
 function readCardAliasDraft(){
  const next={...cardAliases};
  document.querySelectorAll('#cardAliasRows .card-alias-row').forEach(row=>{
-  const oldAlias=row.dataset.originalAlias||'';
   const alias=row.querySelector('.card-alias-name').value.trim();
   const cards=row.querySelector('.card-alias-list').value.split(',').map(x=>x.trim()).filter(Boolean);
-  if(oldAlias&&oldAlias!==alias)delete next[oldAlias];
   if(alias&&cards.length)next[alias]=cards;
  });
  return next;
@@ -292,12 +291,13 @@ function readCardAliasDraft(){
 function renderCardAliasRows(){
  const root=$('cardAliasRows');if(!root)return;
  const entries=Object.entries(cardAliases);
- root.innerHTML=entries.map(([alias,cards])=>'<div class="card-alias-row" data-original-alias="'+esc(alias)+'" style="display:grid;grid-template-columns:minmax(76px,.7fr) minmax(0,2fr) auto;gap:6px;align-items:center"><input class="card-alias-name" style="min-width:0;width:100%;box-sizing:border-box;pointer-events:auto" value="'+esc(alias)+'" placeholder="별칭 (예: 엄마)"><input class="card-alias-list" style="min-width:0;width:100%;box-sizing:border-box;pointer-events:auto" value="'+esc((cards||[]).join(', '))+'" placeholder="카드 이름 (쉼표로 구분)"><button type="button" class="danger remove-card-alias" aria-label="삭제">삭제</button></div>').join('');
+ root.innerHTML=entries.map(([alias,cards])=>'<div class="card-alias-row" data-original-alias="'+esc(alias)+'" style="display:flex;flex-direction:column;gap:7px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0"><input class="card-alias-name" style="display:block;position:relative;z-index:1;pointer-events:auto;width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit" value="'+esc(alias)+'" placeholder="별칭 (예: 엄마)"><input class="card-alias-list" style="display:block;position:relative;z-index:1;pointer-events:auto;width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit" value="'+esc((cards||[]).join(', '))+'" placeholder="카드 이름 (쉼표로 구분)"><button type="button" class="danger remove-card-alias" style="align-self:flex-end" aria-label="삭제">이 별칭 삭제</button></div>').join('');
  if(!entries.length)root.innerHTML='<div class="hint">등록된 별칭이 없어요. ‘별칭 추가’를 눌러 등록해 주세요.</div>';
 }
 function saveCardAliasRows(showMessage=true){
  cardAliases=readCardAliasDraft();
  localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));
+ renderCardAliasRows();
  if(showMessage)$('cardAliasStatus').textContent='카드 설정을 저장했어요.';
  updateDailyCardOptions($('dailyCard').value);
 }
@@ -313,15 +313,15 @@ $('addCardAlias').onclick=()=>{
  const root=$('cardAliasRows');
  root.querySelector('.hint')?.remove();
  const row=document.createElement('div');row.className='card-alias-row';
- row.style.cssText='display:grid;grid-template-columns:minmax(76px,.7fr) minmax(0,2fr) auto;gap:6px;align-items:center';
- row.innerHTML='<input class="card-alias-name" style="min-width:0;width:100%;box-sizing:border-box;pointer-events:auto" placeholder="별칭 (예: 엄마)"><input class="card-alias-list" style="min-width:0;width:100%;box-sizing:border-box;pointer-events:auto" placeholder="카드 이름 (쉼표로 구분)"><button type="button" class="danger remove-card-alias" aria-label="삭제">삭제</button>';
+ row.style.cssText='display:flex;flex-direction:column;gap:7px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0';
+ row.innerHTML='<input class="card-alias-name" style="display:block;position:relative;z-index:1;pointer-events:auto;width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit" placeholder="별칭 (예: 엄마)"><input class="card-alias-list" style="display:block;position:relative;z-index:1;pointer-events:auto;width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit" placeholder="카드 이름 (쉼표로 구분)"><button type="button" class="danger remove-card-alias" style="align-self:flex-end" aria-label="삭제">이 별칭 삭제</button>';
  root.append(row);row.querySelector('.card-alias-name').focus();
 };
 $('cardAliasRows').addEventListener('click',e=>{
  const btn=e.target.closest('.remove-card-alias');if(!btn)return;
  const row=btn.closest('.card-alias-row'),oldAlias=row.dataset.originalAlias||'',alias=row.querySelector('.card-alias-name').value.trim();
  if(oldAlias)delete cardAliases[oldAlias];
- else if(alias)delete cardAliases[alias];
+ if(alias)delete cardAliases[alias];
  row.remove();
  cardAliases=readCardAliasDraft();
  localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));
