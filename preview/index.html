@@ -285,14 +285,35 @@ function attachRoom(code){
  remoteRef.on('value',snap=>{if(!snap.exists())return;isApplyingRemote=true;db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();render();isApplyingRemote=false;setSyncStatus('공동 가계부에 연결되어 있어요. 입력 내용이 자동으로 동기화됩니다.','공유 중');});
  aliasRemoteRef=firebase.database().ref('rooms/'+code+'/settings/cardAliases');
  aliasRemoteRef.once('value').then(snap=>{
-  if(snap.exists()){
+  const shared=snap.exists()?snap.val():{};
+  const validShared=shared&&typeof shared==='object'&&!Array.isArray(shared)?shared:{};
+  const merged={...validShared};
+  // 첫 연결 시에는 이 기기에 남아 있는 별칭/카드도 합쳐서 서버의 일부 데이터가 다른 기기 데이터를 지우지 못하게 한다.
+  Object.entries(cardAliases||{}).forEach(([name,cards])=>{
+   const current=Array.isArray(merged[name])?merged[name]:[];
+   const incoming=Array.isArray(cards)?cards:String(cards||'').split(/[,，、;；\\r\\n]+/).map(x=>x.trim()).filter(Boolean);
+   merged[name]=[...new Set([...current,...incoming])];
+  });
+  cardAliases=merged;
+  localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));
+  backupCardAliases();
+  return aliasRemoteRef.set(cardAliases);
+ }).then(()=>{
+  aliasRemoteRef.on('value',snap=>{
+   if(!snap.exists())return;
    const shared=snap.val();
-   if(shared&&typeof shared==='object'&&!Array.isArray(shared)){cardAliases=shared;localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));renderCardAliasRows();}
-  }else if(Object.keys(cardAliases).length){return aliasRemoteRef.set(cardAliases);}
- }).then(()=>{if(aliasRemoteRef)aliasRemoteRef.on('value',snap=>{
-  if(!snap.exists())return;const shared=snap.val();
-  if(shared&&typeof shared==='object'&&!Array.isArray(shared)){cardAliases=shared;localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));renderCardAliasRows();updateDailyCardOptions($('dailyCard').value);}
- });}).catch(e=>{console.warn('공유 별칭 동기화 실패',e);$('cardAliasStatus').textContent='카드 별칭 동기화에 실패했어요. Firebase 권한을 확인해 주세요.';});
+   if(shared&&typeof shared==='object'&&!Array.isArray(shared)){
+    const next=JSON.stringify(shared);
+    if(next!==JSON.stringify(cardAliases)){
+     backupCardAliases();
+     cardAliases=shared;
+     localStorage.setItem('preview_moneylog_card_aliases',next);
+     renderCardAliasRows();
+     updateDailyCardOptions($('dailyCard').value);
+    }
+   }
+  });
+ }).catch(e=>{console.warn('공유 별칭 동기화 실패',e);$('cardAliasStatus').textContent='카드 별칭 동기화에 실패했어요. Firebase 권한을 확인해 주세요.';});
  settingsRemoteRef=firebase.database().ref('rooms/'+code+'/settings/preferences');
  settingsRemoteRef.once('value').then(snap=>{
   if(snap.exists())applySharedSettings(snap.val());
@@ -329,7 +350,7 @@ function renderDailyAuthorOptions(selected=''){
  const select=$('dailyAuthor');if(!select)return;
  const names=Object.keys(cardAliases);
  const fallback=$('memberName')?.value.trim()||'';
- const chosen=selected|| (names.includes(fallback)?fallback:(names[0]||fallback));
+ const chosen=selected|| (names.includes(fallback)?fallback:'');
  const options=[...names];
  if(chosen&&!options.includes(chosen))options.push(chosen);
  select.innerHTML='<option value="">입력자 선택</option>'+options.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join('');
@@ -387,8 +408,9 @@ function saveCardAliasRows(showMessage=true){
  return true;
 }
 function updateDailyCardOptions(selected=''){
- const select=$('dailyCard'),payment=$('dailyPayment').value,alias=$('dailyAuthor').value.trim()||$('memberName').value.trim();
+ const select=$('dailyCard'),payment=$('dailyPayment').value,alias=$('dailyAuthor').value.trim();
  if(payment!=='신용카드'){select.classList.add('hidden');select.innerHTML='<option value="">카드 선택</option>';return;}
+ if(!alias){select.innerHTML='<option value="">먼저 입력자를 선택해 주세요</option>';select.classList.remove('hidden');return;}
  const normAlias=value=>String(value||'').normalize('NFKC').replace(/[\\s　]+/g,'').toLocaleLowerCase();
  const key=Object.keys(cardAliases).find(name=>normAlias(name)===normAlias(alias));
  const saved=key?cardAliases[key]:[];
