@@ -291,7 +291,7 @@ function attachRoom(code){
   // 첫 연결 시에는 이 기기에 남아 있는 별칭/카드도 합쳐서 서버의 일부 데이터가 다른 기기 데이터를 지우지 못하게 한다.
   Object.entries(cardAliases||{}).forEach(([name,cards])=>{
    const current=Array.isArray(merged[name])?merged[name]:[];
-   const incoming=Array.isArray(cards)?cards:String(cards||'').split(/[,，、;；\\r\\n]+/).map(x=>x.trim()).filter(Boolean);
+   const incoming=Array.isArray(cards)?cards:String(cards||'').split(/[,，、;；\r\n]+/).map(x=>x.trim()).filter(Boolean);
    merged[name]=[...new Set([...current,...incoming])];
   });
   cardAliases=merged;
