@@ -116,6 +116,14 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
   <div id="assetList" class="itemlist"></div>
  </section>
 
+<section class="card">
+  <div class="cardhead"><h2>월별 추이</h2><select id="trendMonths" class="parent" style="width:90px"><option value="6">최근 6개월</option><option value="12">최근 12개월</option></select></div>
+  <div class="hint" style="margin-bottom:8px">수입·지출·투자·저축을 선택해 월별 추이를 비교할 수 있어요.</div><div class="row"><select id="trendType" class="parent" style="width:100%"><option value="expense">지출 추이</option><option value="income">수입 추이</option><option value="assets">투자·저축 추이</option></select></div>
+  <div class="trend-filter-head"><strong>보고 싶은 카테고리</strong><div class="actions"><button type="button" class="ghost" id="trendSelectAll">전체 선택</button><button type="button" class="ghost" id="trendClearAll">전체 해제</button></div></div>
+  <div id="trendCategories" class="trend-categories"></div>
+  <canvas id="trendChart" width="680" height="240"></canvas>
+  <div id="trendLegend" class="hint"></div>
+ </section>
  </div>
  <div class="page-pane" id="page-capture" hidden>
  <section class="card">
@@ -153,14 +161,7 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
   <div id="entryList" class="itemlist"></div>
   <div class="actions" style="margin-top:12px"><button class="soft" id="addEntry">+ 항목 추가</button><button class="primary" id="saveMonth">이 달 입력 저장</button></div>
  </section>
- <section class="card">
-  <div class="cardhead"><h2>월별 추이</h2><select id="trendMonths" class="parent" style="width:90px"><option value="6">최근 6개월</option><option value="12">최근 12개월</option></select></div>
-  <div class="hint" style="margin-bottom:8px">수입·지출·투자·저축을 선택해 월별 추이를 비교할 수 있어요.</div><div class="row"><select id="trendType" class="parent" style="width:100%"><option value="expense">지출 추이</option><option value="income">수입 추이</option><option value="assets">투자·저축 추이</option></select></div>
-  <div class="trend-filter-head"><strong>보고 싶은 카테고리</strong><div class="actions"><button type="button" class="ghost" id="trendSelectAll">전체 선택</button><button type="button" class="ghost" id="trendClearAll">전체 해제</button></div></div>
-  <div id="trendCategories" class="trend-categories"></div>
-  <canvas id="trendChart" width="680" height="240"></canvas>
-  <div id="trendLegend" class="hint"></div>
- </section>
+ 
  <section class="card">
   <div class="cardhead"><h2>백업 및 공유</h2></div>
   <div class="actions"><button class="soft" id="exportData">데이터 백업</button><button class="ghost" id="importDataBtn">백업 불러오기</button><button class="soft" id="shareImage">월간 요약 이미지</button></div>
@@ -170,101 +171,6 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
 
  </div>
 
- <div class="monthbar"><input type="month" id="month"><span class="hint">월별 가계부</span></div>
- <section class="summary">
-  <div class="tile in"><small>이번 달 수입</small><strong id="incomeTotal">0원</strong></div>
-  <div class="tile out"><small>이번 달 지출</small><strong id="expenseTotal">0원</strong></div>
-  <div class="tile"><small>잔액</small><strong id="balanceTotal">0원</strong></div>
- </section>
- <section class="card" id="dailyCalendarCard">
-  <div class="cardhead"><h2>일일 수입·지출 달력</h2><span class="pill">직접 입력 내역</span></div>
-  <div class="row"><button class="ghost" id="prevCalendarMonth">이전 달</button><strong id="calendarTitle" style="flex:1;text-align:center"></strong><button class="ghost" id="nextCalendarMonth">다음 달</button></div>
-  <div id="dailyCalendar" class="daily-calendar"></div>
-  <div class="notice">이 달력과 수입·지출 합계에는 직접 입력한 상세 거래만 반영됩니다. 기존 캡처 내역은 아래 참고용 목록에 그대로 보존됩니다.</div>
-  <div class="cardhead" style="margin-top:16px"><h2 id="dailyFormTitle">거래 직접 입력</h2><span class="hint" id="selectedDateLabel"></span></div>
-  <div class="daily-form">
-   <input id="dailyDate" type="date" aria-label="거래 날짜"><select id="dailyType"><option value="expense">지출</option><option value="income">수입</option></select>
-   <input id="dailyAmount" type="text" inputmode="numeric" pattern="[0-9,]*" placeholder="금액 (예: 15000)"><input id="dailyName" placeholder="사용처 / 상세 내용">
-   <select id="dailyCategory"><option>식비</option><option>생활비</option><option>주거·통신</option><option>교육·육아</option><option>교통·자동차</option><option>쇼핑</option><option>여행·숙박</option><option>보험·의료</option><option>취미·여가</option><option>경조사</option><option>기타</option></select>
-   <select id="dailyPayment"><option value="">결제수단 선택</option><option>신용카드</option><option>체크카드</option><option>현금</option><option>계좌이체</option><option>간편결제</option><option>기타</option></select>
-   <input id="dailyAuthor" placeholder="입력자 (엄마/아빠)"><input id="dailyMemo" placeholder="메모 (선택)">
-   <div class="actions wide"><button class="ghost hidden" id="cancelDailyEdit">수정 취소</button><button class="primary" id="saveDaily">거래 추가</button></div>
-  </div>
-  <div class="cardhead" style="margin-top:16px"><h2 id="dailyDetailsTitle">선택한 날짜의 거래</h2><span class="pill" id="dailyDetailsTotal">0원</span></div><div id="dailyDetails" class="itemlist"></div>
- </section>
- <section class="card" id="assetDashboard">
-  <div class="cardhead"><h2>우리 집 자산 대시보드</h2><span class="pill" id="dashboardMonth">이번 달</span></div>
-  <div class="dash-tile total"><small>투자·저축 총자산</small><strong id="dashTotalAssets">0원</strong><div class="hint" style="color:#c4ccda;margin-top:5px">평가금액 + 예수금 + 적금 + 예금</div></div>
-  <div class="dashboard-grid" style="margin-top:9px">
-   <div class="dash-tile"><small>투자 평가금액</small><strong id="dashValuation">0원</strong></div>
-   <div class="dash-tile"><small>배당금 누계 (선택월까지)</small><strong id="dashDividend">0원</strong></div>
-   <div class="dash-tile"><small>증권계좌 예수금</small><strong id="dashCash">0원</strong></div>
-   <div class="dash-tile"><small>적금 잔액</small><strong id="dashSavings">0원</strong></div>
-   <div class="dash-tile"><small>예금 잔액</small><strong id="dashDeposit">0원</strong></div>
-   <div class="dash-tile"><small>이번 달 수입</small><strong id="dashIncome" style="color:var(--green)">0원</strong></div>
-   <div class="dash-tile"><small>이번 달 지출</small><strong id="dashExpense" style="color:var(--red)">0원</strong></div>
-   <div class="dash-tile"><small>이번 달 잔액</small><strong id="dashBalance">0원</strong></div>
-  </div>
-  <div class="hint" style="margin-top:10px">선택한 월에 기록한 자산 금액을 합산해요. 평가금액·잔액은 매월 같은 기준으로 기록하면 증감을 비교하기 좋아요.</div>
- </section>
- <section class="card">
-  <div class="cardhead"><h2>투자·저축 내역</h2><span class="pill">직접 입력 / 캡처 인식</span></div>
-  <div class="asset-tabs"><button class="tab active" data-asset-type="투자">투자</button><button class="tab" data-asset-type="저축">저축</button></div>
-  <div class="asset-form">
-   <input id="assetName" placeholder="항목명 (예: 삼성전자, 정기예금)">
-   <input id="assetAmount" type="number" min="0" inputmode="numeric" placeholder="금액">
-   <select id="assetCategory" class="wide"><option>평가금액</option><option>배당금</option><option>예수금</option></select>
-   <button class="primary wide" id="addAsset">자산 내역 추가</button>
-  </div>
-  <div class="hint" style="margin-top:8px">투자: 평가금액·배당금·예수금 / 저축: 적금·예금. 배당금은 총자산에 중복 합산하지 않아요.</div>
-  <div id="assetList" class="itemlist"></div>
- </section>
- <section class="card">
-  <div class="cardhead"><h2>거래·자산 내역 캡처 가져오기</h2><span class="pill">이미지 인식</span></div>
-  <label class="upload" for="imageFile"><div style="font-size:25px">📷</div><strong>수입·지출·투자·저축 화면 캡처 선택</strong><p>사진을 여러 장 한 번에 선택할 수 있어요. 인식 결과에서 투자·저축 자산으로 분류해 저장할 수도 있어요.</p></label>
-  <input id="imageFile" type="file" accept="image/*" multiple>
-  <div id="ocrProgress" class="progress"></div>
-  <div class="notice">자동 인식 결과는 반드시 확인해 주세요. 저축·투자와 이체는 기본적으로 지출 합계에서 제외하도록 분류하지만, 직접 변경할 수 있어요.</div>
- </section>
- <section class="card hidden" id="importCard">
-  <div class="cardhead"><h2>인식 결과 확인 및 수정</h2><span id="importCount" class="pill"></span></div>
-  <div class="hint">여러 장의 인식 결과가 한 목록에 모입니다. 사진을 더 추가해도 기존 목록은 유지돼요. 항목명·금액·분류를 수정한 뒤 저장하세요.</div>
-  <div id="importList" class="itemlist"></div>
-  <div class="actions" style="margin-top:12px"><button class="ghost" id="addImport">+ 항목 추가</button><button class="primary" id="saveImport">이 달에 반영하기</button></div>
- </section>
- <section class="card" id="sharedCard">
-  <div class="cardhead"><h2>부부 공동 가계부 연결</h2><span class="pill" id="syncBadge">연결 전</span></div>
-  <label class="hint" for="memberName">내 이름(입력자 표시)</label>
-  <input id="memberName" class="editname" style="width:100%;margin:6px 0 12px" placeholder="예: 엄마 또는 아빠">
-  <label class="hint" for="firebaseConfig">Firebase 설정 정보</label>
-  <textarea id="firebaseConfig" rows="4" style="width:100%;border:1px solid #e9edf3;border-radius:10px;padding:10px;font:12px monospace" placeholder='Firebase 웹 앱 설정 JSON을 여기에 붙여넣기'></textarea>
-  <button class="soft" id="saveFirebaseConfig" style="width:100%;margin-top:8px">설정 저장 및 연결</button>
-  <div class="hint" style="margin:12px 0 6px">공동 가계부를 처음 만들거나 남편의 초대코드를 입력하세요.</div>
-  <div class="actions"><button class="primary" id="createRoom">공동 가계부 만들기</button><button class="ghost" id="joinRoom">초대코드로 참여</button></div>
-  <div id="inviteArea" class="notice hidden"></div>
-  <div id="syncStatus" class="notice">실시간 공유를 사용하려면 Firebase 프로젝트 설정이 필요해요. 설정 방법은 앱 사용 안내를 참고해 주세요.</div>
- </section>
- <section class="card">
-  <div class="cardhead"><h2>기존 캡처 참고 내역</h2><label class="toggle"><input type="checkbox" id="showCats" checked> 대분류 표시</label></div><div class="notice">이 목록은 기존 캡처에서 가져온 참고용 데이터예요. 새 수입·지출 합계에는 포함되지 않으며, 새 거래는 위 달력에서 직접 입력해 주세요.</div>
-  <div class="tabs"><button class="tab active" data-type="expense">지출</button><button class="tab" data-type="income">수입</button></div>
-  <div id="categoryBreakdown" class="category-summary"></div>
-  <div id="entryList" class="itemlist"></div>
-  <div class="actions" style="margin-top:12px"><button class="soft" id="addEntry">+ 항목 추가</button><button class="primary" id="saveMonth">이 달 입력 저장</button></div>
- </section>
- <section class="card">
-  <div class="cardhead"><h2>월별 추이</h2><select id="trendMonths" class="parent" style="width:90px"><option value="6">최근 6개월</option><option value="12">최근 12개월</option></select></div>
-  <div class="hint" style="margin-bottom:8px">수입·지출·투자·저축을 선택해 월별 추이를 비교할 수 있어요.</div><div class="row"><select id="trendType" class="parent" style="width:100%"><option value="expense">지출 추이</option><option value="income">수입 추이</option><option value="assets">투자·저축 추이</option></select></div>
-  <div class="trend-filter-head"><strong>보고 싶은 카테고리</strong><div class="actions"><button type="button" class="ghost" id="trendSelectAll">전체 선택</button><button type="button" class="ghost" id="trendClearAll">전체 해제</button></div></div>
-  <div id="trendCategories" class="trend-categories"></div>
-  <canvas id="trendChart" width="680" height="240"></canvas>
-  <div id="trendLegend" class="hint"></div>
- </section>
- <section class="card">
-  <div class="cardhead"><h2>백업 및 공유</h2></div>
-  <div class="actions"><button class="soft" id="exportData">데이터 백업</button><button class="ghost" id="importDataBtn">백업 불러오기</button><button class="soft" id="shareImage">월간 요약 이미지</button></div>
-  <input id="backupFile" type="file" accept="application/json" class="hidden">
-  <div class="notice">공동 가계부 연결 전에는 이 브라우저에 저장돼요. Firebase 연결 후에는 같은 초대코드를 사용하는 기기끼리 자동 동기화됩니다.</div>
- </section>
  <footer>우리집 머니로그 · 공동 가계부는 Firebase에 동기화됩니다.</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
