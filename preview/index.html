@@ -280,18 +280,17 @@ $('memberName').onchange=e=>localStorage.setItem('preview_moneylog_member_name',
 let cardAliases={};
 try{const savedAliases=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases')||'{}');if(savedAliases&&typeof savedAliases==='object'&&!Array.isArray(savedAliases))cardAliases=savedAliases;}catch(e){console.warn('카드 별칭 데이터 읽기 실패',e)}
 function readCardAliasDraft(){
- const next={};
  const rows=Array.from($('cardAliasRows').querySelectorAll('.card-alias-row'));
+ const next={...cardAliases};
+ rows.forEach(row=>{const original=row.dataset.originalAlias;if(original)delete next[original];});
+ const seen=new Set();
  for(let i=0;i<rows.length;i++){
   const row=rows[i];
   const alias=row.querySelector('.card-alias-name').value.trim();
   const cards=row.querySelector('.card-alias-list').value.split(',').map(x=>x.trim()).filter(Boolean);
-  if(!alias||!cards.length){
-   return {error:(i+1)+'번째 행의 별칭 이름과 카드 이름을 모두 입력해 주세요.'};
-  }
-  if(Object.prototype.hasOwnProperty.call(next,alias)){
-   return {error:'“'+alias+'” 별칭이 중복됐어요. 별칭 이름을 다르게 입력해 주세요.'};
-  }
+  if(!alias||!cards.length)return {error:(i+1)+'번째 행의 별칭 이름과 카드 이름을 모두 입력해 주세요.'};
+  if(seen.has(alias)||Object.prototype.hasOwnProperty.call(next,alias))return {error:'“'+alias+'” 별칭이 중복됐어요. 별칭 이름을 다르게 입력해 주세요.'};
+  seen.add(alias);
   next[alias]=cards;
  }
  return {data:next};
@@ -331,11 +330,14 @@ $('addCardAlias').onclick=()=>{
 $('cardAliasRows').addEventListener('click',e=>{
  const btn=e.target.closest('.remove-card-alias');if(!btn)return;
  const row=btn.closest('.card-alias-row');
+ const original=row.dataset.originalAlias||'';
+ const previous={...cardAliases};
+ if(original)delete cardAliases[original];
  row.remove();
  const remaining=Array.from($('cardAliasRows').querySelectorAll('.card-alias-row'));
  if(!remaining.length)$('cardAliasRows').innerHTML='<div class="hint">등록된 별칭이 없어요. ‘별칭 추가’를 눌러 등록해 주세요.</div>';
- saveCardAliasRows(false);
- $('cardAliasStatus').textContent='선택한 별칭을 삭제했어요.';
+ if(saveCardAliasRows(false))$('cardAliasStatus').textContent='선택한 별칭을 삭제했어요.';
+ else{cardAliases=previous;$('cardAliasStatus').textContent+=' 삭제를 저장하려면 남은 별칭의 입력을 먼저 완성해 주세요.';}
 });
 $('saveCardAliases').onclick=()=>saveCardAliasRows(true);
 $('dailyPayment').onchange=()=>updateDailyCardOptions();
