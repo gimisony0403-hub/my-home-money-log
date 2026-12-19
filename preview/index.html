@@ -112,6 +112,14 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
   </div>
   <div class="hint" style="margin-top:10px">선택한 월에 기록한 자산 금액을 합산해요. 평가금액·잔액은 매월 같은 기준으로 기록하면 증감을 비교하기 좋아요.</div>
  </section>
+ <section class="card">
+  <div class="cardhead"><h2>월별 추이</h2><select id="trendMonths" class="parent" style="width:90px"><option value="6">최근 6개월</option><option value="12">최근 12개월</option></select></div>
+  <div class="hint" style="margin-bottom:8px">수입·지출·투자·저축을 선택해 월별 추이를 비교할 수 있어요.</div><div class="row"><select id="trendType" class="parent" style="width:100%"><option value="expense">지출 추이</option><option value="income">수입 추이</option><option value="assets">투자·저축 추이</option></select></div>
+  <div class="trend-filter-head"><strong>보고 싶은 카테고리</strong><div class="actions"><button type="button" class="ghost" id="trendSelectAll">전체 선택</button><button type="button" class="ghost" id="trendClearAll">전체 해제</button></div></div>
+  <div id="trendCategories" class="trend-categories"></div>
+  <canvas id="trendChart" width="680" height="240"></canvas>
+  <div id="trendLegend" class="hint"></div>
+ </section>
  </div>
  <div class="page-pane" id="page-ledger">
  <div class="monthbar"><input type="month" id="month"><span class="hint">월별 가계부</span></div>
@@ -150,14 +158,7 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
   <div id="assetList" class="itemlist"></div>
  </section>
 
-<section class="card">
-  <div class="cardhead"><h2>월별 추이</h2><select id="trendMonths" class="parent" style="width:90px"><option value="6">최근 6개월</option><option value="12">최근 12개월</option></select></div>
-  <div class="hint" style="margin-bottom:8px">수입·지출·투자·저축을 선택해 월별 추이를 비교할 수 있어요.</div><div class="row"><select id="trendType" class="parent" style="width:100%"><option value="expense">지출 추이</option><option value="income">수입 추이</option><option value="assets">투자·저축 추이</option></select></div>
-  <div class="trend-filter-head"><strong>보고 싶은 카테고리</strong><div class="actions"><button type="button" class="ghost" id="trendSelectAll">전체 선택</button><button type="button" class="ghost" id="trendClearAll">전체 해제</button></div></div>
-  <div id="trendCategories" class="trend-categories"></div>
-  <canvas id="trendChart" width="680" height="240"></canvas>
-  <div id="trendLegend" class="hint"></div>
- </section>
+
  </div>
  <div class="page-pane" id="page-capture" hidden>
  <section class="card">
