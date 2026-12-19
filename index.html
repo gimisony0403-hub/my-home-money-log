@@ -241,14 +241,14 @@ function renderAssets(){
  d.querySelector('.editname').onchange=e=>{arr[it._index].name=e.target.value;arr[it._index].updatedAt=Date.now();persist();renderDashboard()};d.querySelector('.amount').onchange=e=>{arr[it._index].amount=Number(e.target.value)||0;arr[it._index].updatedAt=Date.now();persist();renderDashboard();drawTrend()};d.querySelector('.parent').onchange=e=>{arr[it._index].category=e.target.value;arr[it._index].updatedAt=Date.now();persist();render()};d.querySelector('button').onclick=()=>{arr[it._index].deletedAt=Date.now();arr[it._index].updatedAt=arr[it._index].deletedAt;persist();render()};list.append(d)});
 }
 document.querySelectorAll('[data-asset-type]').forEach(b=>b.onclick=()=>{assetType=b.dataset.assetType;document.querySelectorAll('[data-asset-type]').forEach(x=>x.classList.toggle('active',x===b));$('assetCategory').innerHTML=assetCategories[assetType].map(c=>`<option>${c}</option>`).join('');renderAssets()});
-$('addAsset').onclick=()=>{const name=$('assetName').value.trim()||$('assetCategory').value;const amount=Number($('assetAmount').value)||0;if(!amount){alert('금액을 입력해 주세요.');return;}getMonth().assets.push({name,amount,category:$('assetCategory').value,author:$('memberName').value.trim()||'미지정'});$('assetName').value='';$('assetAmount').value='';persist();render()};
+$('addAsset').onclick=()=>{const name=$('assetName').value.trim()||$('assetCategory').value;const amount=Number($('assetAmount').value)||0;if(!amount){alert('금액을 입력해 주세요.');return;}const now=Date.now();getMonth().assets.push({name,amount,category:$('assetCategory').value,author:$('memberName').value.trim()||'미지정',createdAt:now,updatedAt:now});$('assetName').value='';$('assetAmount').value='';persist();render()};
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderBreakdown(){
  const el=$('categoryBreakdown');if(!$('showCats').checked){el.classList.add('hidden');return}el.classList.remove('hidden');
  const arr=getMonth()[currentType].filter(x=>!x.deletedAt), sums={};arr.forEach(x=>sums[x.category]=(sums[x.category]||0)+x.amount);
  const max=Math.max(1,...Object.values(sums));el.innerHTML=Object.entries(sums).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="catline"><span>${esc(c)}</span><div class="barbg"><div class="barfill" style="width:${v/max*100}%"></div></div><b>${fmt(v)}</b></div>`).join('')||'<div class="hint">아직 입력된 항목이 없어요.</div>';
 }
-function addCurrent(){const m=getMonth();m[currentType].push({name:'새 항목',amount:0,category:currentType==='income'?'기타 수입':'기타',author:$('memberName').value.trim()||'미지정'});persist();render()}
+function addCurrent(){const m=getMonth(),now=Date.now();m[currentType].push({name:'새 항목',amount:0,category:currentType==='income'?'기타 수입':'기타',author:$('memberName').value.trim()||'미지정',createdAt:now,updatedAt:now});persist();render()}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{currentType=b.dataset.type;render()});
 $('month').onchange=()=>{selectedDailyDate=($('month').value||monthNow)+'-01';$('dailyDate').value=selectedDailyDate;render()};$('showCats').onchange=renderBreakdown;$('addEntry').onclick=addCurrent;$('saveMonth').onclick=()=>{persist();alert('저장했어요!')};
 let selectedDailyDate=monthNow+'-01',editingDailyId=null,calendarMonth=monthNow;
@@ -284,7 +284,7 @@ $('dailyDate').value=selectedDailyDate;$('dailyAuthor').value=$('memberName').va
 function drawTrend(){
  const canvas=$('trendChart'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
  const count=Number($('trendMonths').value)||6,kind=$('trendType').value;
- const monthHas=m=>kind==='assets'?(db[m]?.assets||[]).length>0:((db[m]?.dailyTransactions||[]).some(t=>t.type===kind&&!t.deletedAt));
+ const monthHas=m=>kind==='assets'?(db[m]?.assets||[]).some(x=>!x.deletedAt):((db[m]?.dailyTransactions||[]).some(t=>t.type===kind&&!t.deletedAt));
  const monthsWithData=Object.keys(db).filter(m=>/^\d{4}-\d{2}$/.test(m)&&monthHas(m)).sort();
  const endMonth=monthsWithData.length?monthsWithData[monthsWithData.length-1]:($('month').value||monthNow),end=new Date(endMonth+'-01T00:00:00'),months=[];
  for(let i=count-1;i>=0;i--){const d=new Date(end.getFullYear(),end.getMonth()-i,1);months.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
