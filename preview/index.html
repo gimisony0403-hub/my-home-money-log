@@ -241,7 +241,7 @@ const mapRules=[
 ];
 let db=JSON.parse(localStorage.getItem('preview_moneylog_v2')||'{}');
 let currentType='expense', pending=[];
-let firebaseApp=null, firebaseUser=null, remoteRef=null, aliasRemoteRef=null, isApplyingRemote=false;
+let firebaseApp=null, firebaseUser=null, remoteRef=null, aliasRemoteRef=null, settingsRemoteRef=null, isApplyingRemote=false, isApplyingSharedSettings=false;
 let savedRoom=localStorage.getItem('preview_moneylog_room_code')||'';
 $('memberName').value=localStorage.getItem('preview_moneylog_member_name')||'';
 $('firebaseConfig').value=localStorage.getItem('preview_moneylog_firebase_config')||'';
@@ -266,24 +266,39 @@ async function ensureFirebase(){
   }
  return firebaseUser;
 }
+function applySharedSettings(settings){
+ if(!settings||typeof settings!=='object')return;
+ isApplyingSharedSettings=true;
+ if(typeof settings.memberName==='string'){$('memberName').value=settings.memberName;localStorage.setItem('preview_moneylog_member_name',settings.memberName);}
+ if(typeof settings.stampStyle==='string'){selectedStampStyle=settings.stampStyle;localStorage.setItem('preview_moneylog_stamp_style',selectedStampStyle);}
+ if(typeof settings.stampColor==='string'){selectedStampColor=settings.stampColor;localStorage.setItem('preview_moneylog_stamp_color',selectedStampColor);}
+ renderStampPicker();renderDailyCalendar();renderDailyAuthorOptions($('dailyAuthor')?.value||'');
+ isApplyingSharedSettings=false;
+}
+function saveSharedSetting(key,value){
+ const localKey={memberName:'member_name',stampStyle:'stamp_style',stampColor:'stamp_color'}[key]||key;
+ localStorage.setItem('preview_moneylog_'+localKey,value);
+ if(settingsRemoteRef&&!isApplyingSharedSettings)settingsRemoteRef.child(key).set(value).catch(e=>{console.warn('공유 설정 저장 실패',e);setSyncStatus('설정은 이 기기에 저장됐지만 다른 기기 공유에 실패했어요.','동기화 확인 필요');});
+}
 function attachRoom(code){
  remoteRef=firebase.database().ref('rooms/'+code+'/data');
  remoteRef.on('value',snap=>{if(!snap.exists())return;isApplyingRemote=true;db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();render();isApplyingRemote=false;setSyncStatus('공동 가계부에 연결되어 있어요. 입력 내용이 자동으로 동기화됩니다.','공유 중');});
- // 카드 별칭도 같은 공동 가계부 공간에 저장해 모든 기기에서 공유
  aliasRemoteRef=firebase.database().ref('rooms/'+code+'/settings/cardAliases');
  aliasRemoteRef.once('value').then(snap=>{
   if(snap.exists()){
    const shared=snap.val();
-   if(shared&&typeof shared==='object'&&!Array.isArray(shared)){
-    cardAliases=shared;localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));renderCardAliasRows();
-   }
+   if(shared&&typeof shared==='object'&&!Array.isArray(shared)){cardAliases=shared;localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));renderCardAliasRows();}
   }else if(Object.keys(cardAliases).length){return aliasRemoteRef.set(cardAliases);}
  }).then(()=>{if(aliasRemoteRef)aliasRemoteRef.on('value',snap=>{
   if(!snap.exists())return;const shared=snap.val();
-  if(shared&&typeof shared==='object'&&!Array.isArray(shared)){
-   cardAliases=shared;localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));renderCardAliasRows();updateDailyCardOptions($('dailyCard').value);
-  }
+  if(shared&&typeof shared==='object'&&!Array.isArray(shared)){cardAliases=shared;localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));renderCardAliasRows();updateDailyCardOptions($('dailyCard').value);}
  });}).catch(e=>{console.warn('공유 별칭 동기화 실패',e);$('cardAliasStatus').textContent='카드 별칭 동기화에 실패했어요. Firebase 권한을 확인해 주세요.';});
+ settingsRemoteRef=firebase.database().ref('rooms/'+code+'/settings/preferences');
+ settingsRemoteRef.once('value').then(snap=>{
+  if(snap.exists())applySharedSettings(snap.val());
+  else settingsRemoteRef.set({memberName:$('memberName').value.trim(),stampStyle:selectedStampStyle,stampColor:selectedStampColor});
+  settingsRemoteRef.on('value',next=>{if(next.exists())applySharedSettings(next.val());});
+ }).catch(e=>{console.warn('공유 설정 동기화 실패',e);setSyncStatus('사용자 설정 동기화에 실패했어요. Firebase 권한을 확인해 주세요.','동기화 확인 필요');});
  localStorage.setItem('preview_moneylog_room_code',code);savedRoom=code;
  $('inviteArea').classList.remove('hidden');$('inviteArea').textContent='공동 가계부 초대코드: '+code+' · 남편에게 이 코드를 알려주세요.';
 }
@@ -291,7 +306,7 @@ async function createSharedRoom(){try{const user=await ensureFirebase();const co
 async function joinSharedRoom(){const code=prompt('남편에게 받은 초대코드 10자리를 입력해 주세요.');if(!code)return;const normalized=code.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{10}$/.test(normalized)){alert('초대코드 10자리를 확인해 주세요.');return;}try{const user=await ensureFirebase();await firebase.database().ref('rooms/'+normalized+'/members/'+user.uid).set(true);const ref=firebase.database().ref('rooms/'+normalized+'/data');await ref.transaction(current=>mergeDB(normalizeDb(current||{}),db));const snap=await ref.once('value');db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();attachRoom(normalized);setSyncStatus('공동 가계부에 참여했어요.','공유 중');render();}catch(e){setSyncStatus(e.message||'초대코드 연결에 실패했어요.','연결 실패')}}
 $('saveFirebaseConfig').onclick=async()=>{try{const user=await ensureFirebase();if(savedRoom){const memberRef=firebase.database().ref('rooms/'+savedRoom+'/members/'+user.uid);await memberRef.set(true);remoteRef=firebase.database().ref('rooms/'+savedRoom+'/data');await remoteRef.transaction(current=>mergeDB(normalizeDb(current||{}),db));const snap=await remoteRef.once('value');db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();attachRoom(savedRoom);render();}else{setSyncStatus('Firebase 설정을 저장했어요. 이제 공동 가계부를 만들거나 초대코드로 참여하세요.','설정 완료')}}catch(e){setSyncStatus(e.message||'설정에 실패했어요.','연결 실패')}};
 $('createRoom').onclick=createSharedRoom;$('joinRoom').onclick=joinSharedRoom;
-$('memberName').onchange=e=>localStorage.setItem('preview_moneylog_member_name',e.target.value.trim());
+$('memberName').onchange=e=>saveSharedSetting('memberName',e.target.value.trim());
 let cardAliases={};
 try{const savedAliases=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases')||'{}');if(savedAliases&&typeof savedAliases==='object'&&!Array.isArray(savedAliases))cardAliases=savedAliases;}catch(e){console.warn('카드 별칭 데이터 읽기 실패',e)}
 function readCardAliasDraft(){
@@ -487,10 +502,10 @@ function stampMarkup(id,colorId=selectedStampColor){
 function renderStampPicker(){
  const root=$('stampOptions');if(!root)return;
  root.innerHTML=stampStyles.map(st=>'<button type="button" class="stamp-option '+(selectedStampStyle===st.id?'active':'')+'" data-stamp="'+st.id+'"><span class="stamp-preview" style="'+stampColorVars()+'">'+stampMarkup(st.id)+'</span><span>'+st.name+'</span></button>').join('');
- root.querySelectorAll('[data-stamp]').forEach(b=>b.onclick=()=>{selectedStampStyle=b.dataset.stamp;localStorage.setItem('preview_moneylog_stamp_style',selectedStampStyle);renderStampPicker();renderDailyCalendar();});
+ root.querySelectorAll('[data-stamp]').forEach(b=>b.onclick=()=>{selectedStampStyle=b.dataset.stamp;saveSharedSetting('stampStyle',selectedStampStyle);renderStampPicker();renderDailyCalendar();});
  const colors=$('stampColorOptions');
  if(colors){colors.innerHTML=stampColors.map(c=>'<button type="button" class="stamp-color-option '+(selectedStampColor===c.id?'active':'')+'" data-stamp-color="'+c.id+'" style="--stamp-border:'+c.border+';--stamp-bg:'+c.bg+';--stamp-ink:'+c.ink+'"><span class="swatch"></span><span>'+c.name+'</span></button>').join('');
- colors.querySelectorAll('[data-stamp-color]').forEach(b=>b.onclick=()=>{selectedStampColor=b.dataset.stampColor;localStorage.setItem('preview_moneylog_stamp_color',selectedStampColor);renderStampPicker();renderDailyCalendar();});}
+ colors.querySelectorAll('[data-stamp-color]').forEach(b=>b.onclick=()=>{selectedStampColor=b.dataset.stampColor;saveSharedSetting('stampColor',selectedStampColor);renderStampPicker();renderDailyCalendar();});}
 }
 function renderDailyCalendar(){
  const month=$('month').value||monthNow;if(!selectedDailyDate.startsWith(month))selectedDailyDate=month+'-01';
