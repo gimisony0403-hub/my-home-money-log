@@ -143,6 +143,7 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
    <input id="dailyAmount" type="text" inputmode="numeric" pattern="[0-9,]*" placeholder="금액 (예: 15000)"><input id="dailyName" placeholder="사용처 / 상세 내용">
    <select id="dailyCategory"><option>식비</option><option>생활비</option><option>주거·통신</option><option>교육·육아</option><option>교통·자동차</option><option>쇼핑</option><option>여행·숙박</option><option>보험·의료</option><option>취미·여가</option><option>경조사</option><option>기타</option></select>
    <select id="dailyPayment"><option value="">결제수단 선택</option><option>신용카드</option><option>체크카드</option><option>현금</option><option>계좌이체</option><option>간편결제</option><option>기타</option></select>
+   <select id="dailyCard" class="hidden"><option value="">카드 선택</option></select>
    <input id="dailyAuthor" placeholder="입력자 (기본값 자동 적용)"><input id="dailyMemo" placeholder="메모 (선택)">
    <div class="actions wide"><button class="ghost hidden" id="cancelDailyEdit">수정 취소</button><button class="primary" id="saveDaily">거래 추가</button></div>
   </div>
@@ -189,6 +190,12 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
  <div class="page-pane" id="page-settings" hidden>
  <section class="card"><div class="cardhead"><h2>무지출데이 도장 디자인</h2></div><div class="hint">원하는 파란색 도장을 선택해 주세요. 달력에 찍을 날짜는 가계부에서 직접 선택할 수 있어요.</div><div class="stamp-picker"><div class="stamp-options" id="stampOptions"></div><div class="stamp-picker-title" style="margin-top:14px">도장 색상 선택</div><div class="stamp-color-options" id="stampColorOptions"></div></div></section>
  <section class="card" id="sharedCard">
+  <div class="cardhead"><h2>별칭별 신용카드 설정</h2></div>
+  <div class="hint">입력자 별칭마다 사용하는 신용카드를 등록해 주세요. 거래 입력에서 신용카드를 선택하면 해당 별칭의 카드만 표시돼요. 카드 이름은 쉼표로 구분해 입력할 수 있어요.</div>
+  <div id="cardAliasRows" style="display:grid;gap:8px;margin-top:10px"></div>
+  <div class="actions" style="margin-top:10px"><button class="ghost" id="addCardAlias" type="button">별칭 추가</button><button class="primary" id="saveCardAliases" type="button">카드 설정 저장</button></div>
+  <div class="hint" id="cardAliasStatus" style="margin-top:7px">예: 엄마 → 국민카드, 현대카드 / 아빠 → 삼성카드</div>
+  <div style="margin:18px 0;border-top:1px solid var(--line)"></div>
   <div class="cardhead"><h2>부부 공동 가계부 연결</h2><span class="pill" id="syncBadge">연결 전</span></div>
   <label class="hint" for="memberName">기본 입력자 이름 (새 거래에 자동 선택)</label>
   <input id="memberName" class="editname" style="width:100%;margin:6px 0 12px" placeholder="예: 엄마 또는 아빠">
@@ -270,6 +277,38 @@ async function joinSharedRoom(){const code=prompt('남편에게 받은 초대코
 $('saveFirebaseConfig').onclick=async()=>{try{const user=await ensureFirebase();if(savedRoom){const memberRef=firebase.database().ref('rooms/'+savedRoom+'/members/'+user.uid);await memberRef.set(true);remoteRef=firebase.database().ref('rooms/'+savedRoom+'/data');await remoteRef.transaction(current=>mergeDB(normalizeDb(current||{}),db));const snap=await remoteRef.once('value');db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();attachRoom(savedRoom);render();}else{setSyncStatus('Firebase 설정을 저장했어요. 이제 공동 가계부를 만들거나 초대코드로 참여하세요.','설정 완료')}}catch(e){setSyncStatus(e.message||'설정에 실패했어요.','연결 실패')}};
 $('createRoom').onclick=createSharedRoom;$('joinRoom').onclick=joinSharedRoom;
 $('memberName').onchange=e=>localStorage.setItem('preview_moneylog_member_name',e.target.value.trim());
+let cardAliases=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases')||'{}');
+function renderCardAliasRows(){
+ const root=$('cardAliasRows');if(!root)return;
+ const entries=Object.entries(cardAliases);
+ root.innerHTML=entries.map(([alias,cards],i)=>'<div class="card-alias-row" style="display:grid;grid-template-columns:minmax(76px,.7fr) minmax(0,2fr) auto;gap:6px;align-items:center"><input data-alias-name="'+esc(alias)+'" class="card-alias-name" value="'+esc(alias)+'" placeholder="별칭 (예: 엄마)"><input class="card-alias-list" value="'+esc((cards||[]).join(', '))+'" placeholder="카드 이름 (쉼표로 구분)"><button type="button" class="danger remove-card-alias" data-index="'+i+'" aria-label="삭제">삭제</button></div>').join('');
+ if(!entries.length)root.innerHTML='<div class="hint">등록된 별칭이 없어요. ‘별칭 추가’를 눌러 등록해 주세요.</div>';
+ root.querySelectorAll('.remove-card-alias').forEach(b=>b.onclick=()=>{const rows=[...root.querySelectorAll('.card-alias-row')];const idx=Number(b.dataset.index);const alias=rows[idx]?.querySelector('.card-alias-name')?.value.trim();if(alias)delete cardAliases[alias];rows[idx]?.remove();saveCardAliasRows(false);renderCardAliasRows();});
+}
+function saveCardAliasRows(showMessage=true){
+ const next={};document.querySelectorAll('#cardAliasRows .card-alias-row').forEach(row=>{
+  const alias=row.querySelector('.card-alias-name').value.trim();
+  const cards=row.querySelector('.card-alias-list').value.split(',').map(x=>x.trim()).filter(Boolean);
+  if(alias&&cards.length)next[alias]=cards;
+ });
+ cardAliases=next;localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));
+ if(showMessage)$('cardAliasStatus').textContent='카드 설정을 저장했어요.';
+ updateDailyCardOptions($('dailyCard').value);
+}
+function updateDailyCardOptions(selected=''){
+ const select=$('dailyCard'),payment=$('dailyPayment').value,alias=$('dailyAuthor').value.trim()||$('memberName').value.trim();
+ if(payment!=='신용카드'){select.classList.add('hidden');select.innerHTML='<option value="">카드 선택</option>';return;}
+ const cards=cardAliases[alias]||[];
+ select.innerHTML='<option value="">카드 선택</option>'+cards.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
+ select.classList.remove('hidden');select.value=cards.includes(selected)?selected:'';
+ if(!cards.length)select.innerHTML='<option value="">'+(alias?alias+' 별칭의 카드 미등록':'입력자 별칭을 먼저 입력해 주세요')+'</option>';
+}
+$('addCardAlias').onclick=()=>{cardAliases['']=[];const root=$('cardAliasRows');const row=document.createElement('div');row.className='card-alias-row';row.style.cssText='display:grid;grid-template-columns:minmax(76px,.7fr) minmax(0,2fr) auto;gap:6px;align-items:center';row.innerHTML='<input class="card-alias-name" placeholder="별칭 (예: 엄마)"><input class="card-alias-list" placeholder="카드 이름 (쉼표로 구분)"><button type="button" class="danger">삭제</button>';row.querySelector('button').onclick=()=>row.remove();root.querySelector('.hint')?.remove();root.append(row);row.querySelector('.card-alias-name').focus();};
+$('saveCardAliases').onclick=()=>saveCardAliasRows(true);
+$('dailyPayment').onchange=()=>updateDailyCardOptions();
+$('dailyAuthor').addEventListener('input',()=>updateDailyCardOptions());
+renderCardAliasRows();
+
 if(savedRoom)$('inviteArea').textContent='저장된 초대코드: '+savedRoom+' · Firebase 설정을 저장하면 자동 재연결할 수 있어요.';
 
 const localDateString=(date=new Date())=>{const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d};
@@ -375,14 +414,14 @@ function renderDailyDetails(){
  const rows=dailyRows().filter(t=>t.date===selectedDailyDate).sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));$('dailyDetailsTitle').textContent=selectedDailyDate+' 거래 내역';$('selectedDateLabel').textContent=selectedDailyDate;
  $('dailyDetailsTotal').textContent=fmt(rows.reduce((s,t)=>s+(t.type==='income'?1:-1)*(Number(t.amount)||0),0));const el=$('dailyDetails');el.innerHTML='';
  if(!rows.length){el.innerHTML='<div class="hint" style="padding:12px 2px">이 날짜에 등록된 상세 거래가 없어요.</div>';return}
- rows.forEach(t=>{const d=document.createElement('div');d.className='daily-details-item';d.innerHTML=`<div class="daily-details-head"><strong>${esc(t.name)}</strong><b style="color:${t.type==='income'?'var(--green)':'var(--red)'}">${t.type==='income'?'+':'−'}${fmt(t.amount)}</b></div><div class="daily-details-meta">${t.type==='income'?'수입':'지출'} · ${esc(t.category||'기타')} · ${esc(t.paymentMethod||'결제수단 미입력')} · ${esc(t.author||'입력자 미입력')}${t.memo?' · 메모: '+esc(t.memo):''}</div><div class="daily-details-actions"><button class="soft">수정</button><button class="danger">삭제</button></div>`;
+ rows.forEach(t=>{const d=document.createElement('div');d.className='daily-details-item';d.innerHTML=`<div class="daily-details-head"><strong>${esc(t.name)}</strong><b style="color:${t.type==='income'?'var(--green)':'var(--red)'}">${t.type==='income'?'+':'−'}${fmt(t.amount)}</b></div><div class="daily-details-meta">${t.type==='income'?'수입':'지출'} · ${esc(t.category||'기타')} · ${esc(t.paymentMethod||'결제수단 미입력')}${t.cardName?' · '+esc(t.cardName):''} · ${esc(t.author||'입력자 미입력')}${t.memo?' · 메모: '+esc(t.memo):''}</div><div class="daily-details-actions"><button class="soft">수정</button><button class="danger">삭제</button></div>`;
  d.querySelector('.soft').onclick=()=>editDaily(t.id);d.querySelector('.danger').onclick=()=>deleteDaily(t.id);el.append(d)});
 }
-function clearDailyForm(){editingDailyId=null;$('dailyType').value='expense';$('dailyAmount').value='';$('dailyName').value='';$('dailyCategory').value='식비';$('dailyPayment').value='';$('dailyAuthor').value=$('memberName').value.trim();$('dailyMemo').value='';$('dailyFormTitle').textContent='거래 직접 입력';$('saveDaily').textContent='거래 추가';$('cancelDailyEdit').classList.add('hidden')}
-function editDaily(id){const t=dailyRows().find(x=>x.id===id);if(!t)return;editingDailyId=id;$('dailyDate').value=t.date;$('dailyType').value=t.type;$('dailyAmount').value=t.amount;$('dailyName').value=t.name;$('dailyCategory').value=t.category||'기타';$('dailyPayment').value=t.paymentMethod||'';$('dailyAuthor').value=t.author||'';$('dailyMemo').value=t.memo||'';$('dailyFormTitle').textContent='거래 수정';$('saveDaily').textContent='수정 내용 저장';$('cancelDailyEdit').classList.remove('hidden')}
+function clearDailyForm(){editingDailyId=null;$('dailyType').value='expense';$('dailyAmount').value='';$('dailyName').value='';$('dailyCategory').value='식비';$('dailyPayment').value='';$('dailyCard').value='';$('dailyCard').classList.add('hidden');$('dailyAuthor').value=$('memberName').value.trim();$('dailyMemo').value='';$('dailyFormTitle').textContent='거래 직접 입력';$('saveDaily').textContent='거래 추가';$('cancelDailyEdit').classList.add('hidden')}
+function editDaily(id){const t=dailyRows().find(x=>x.id===id);if(!t)return;editingDailyId=id;$('dailyDate').value=t.date;$('dailyType').value=t.type;$('dailyAmount').value=t.amount;$('dailyName').value=t.name;$('dailyCategory').value=t.category||'기타';$('dailyPayment').value=t.paymentMethod||'';$('dailyAuthor').value=t.author||'';updateDailyCardOptions(t.cardName||'');$('dailyMemo').value=t.memo||'';$('dailyFormTitle').textContent='거래 수정';$('saveDaily').textContent='수정 내용 저장';$('cancelDailyEdit').classList.remove('hidden')}
 function deleteDaily(id){if(!confirm('이 거래를 삭제할까요?'))return;const t=dailyRows().find(x=>x.id===id);if(t){t.deletedAt=Date.now();t.updatedAt=t.deletedAt;persist();render()}}
 $('saveDaily').onclick=()=>{const date=$('dailyDate').value,rawAmount=$('dailyAmount').value.replace(/[\s,₩원]/g,''),amount=Number(rawAmount),name=$('dailyName').value.trim();if(!date||date.slice(0,7)!==$('month').value){alert('선택한 월의 날짜를 입력해 주세요.');return}if(!Number.isSafeInteger(amount)||amount<=0){alert('금액은 1원 이상의 정수로 입력해 주세요.');return}if(!name){alert('사용처 또는 상세 내용을 입력해 주세요.');return}
- const data={date,type:$('dailyType').value,amount,name,category:$('dailyCategory').value,paymentMethod:$('dailyPayment').value,author:$('dailyAuthor').value.trim()||$('memberName').value.trim()||'미지정',memo:$('dailyMemo').value.trim(),updatedAt:Date.now()};
+ const data={date,type:$('dailyType').value,amount,name,category:$('dailyCategory').value,paymentMethod:$('dailyPayment').value,cardName:$('dailyPayment').value==='신용카드'?$('dailyCard').value:'',author:$('dailyAuthor').value.trim()||$('memberName').value.trim()||'미지정',memo:$('dailyMemo').value.trim(),updatedAt:Date.now()};
  if(editingDailyId){const t=dailyRows().find(x=>x.id===editingDailyId);if(t)Object.assign(t,data)}else getMonth().dailyTransactions.push({id:makeId(),...data,createdAt:Date.now()});
  selectedDailyDate=date;persist();clearDailyForm();$('dailyDate').value=date;render()};
 $('cancelDailyEdit').onclick=()=>{clearDailyForm();$('dailyDate').value=selectedDailyDate};
