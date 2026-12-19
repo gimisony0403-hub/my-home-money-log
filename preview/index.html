@@ -81,6 +81,10 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
 /* 메뉴는 화면 폭과 관계없이 항상 가로 3칸 */
 .top-nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:column!important;align-items:stretch!important;width:100%!important;}
 .top-nav .nav-item{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;white-space:nowrap!important;}
+
+/* 무지출 도장은 날짜 칸 안에서만 표시하고 정원형 크기를 제한 */
+.daily-day{overflow:hidden}
+.daily-day .no-spend-stamp{width:min(40px,calc(100% - 8px));height:auto;max-width:calc(100% - 8px);aspect-ratio:1/1}
 </style>
 </head>
 <body><div style="background:#fff4d6;color:#765400;padding:10px 14px;text-align:center;font-size:12px;font-weight:700">테스트용 화면 · 기존 머니로그 데이터와 별도로 저장됩니다</div>
