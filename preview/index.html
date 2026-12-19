@@ -287,7 +287,7 @@ function readCardAliasDraft(){
  for(let i=0;i<rows.length;i++){
   const row=rows[i];
   const alias=row.querySelector('.card-alias-name').value.trim();
-  const cards=row.querySelector('.card-alias-list').value.split(',').map(x=>x.trim()).filter(Boolean);
+  const cards=row.querySelector('.card-alias-list').value.split(/[,，、;；\\n]+/).map(x=>x.trim()).filter(Boolean);
   if(!alias||!cards.length)return {error:(i+1)+'번째 행의 별칭 이름과 카드 이름을 모두 입력해 주세요.'};
   if(seen.has(alias)||Object.prototype.hasOwnProperty.call(next,alias))return {error:'“'+alias+'” 별칭이 중복됐어요. 별칭 이름을 다르게 입력해 주세요.'};
   seen.add(alias);
@@ -314,10 +314,14 @@ function saveCardAliasRows(showMessage=true){
 function updateDailyCardOptions(selected=''){
  const select=$('dailyCard'),payment=$('dailyPayment').value,alias=$('dailyAuthor').value.trim()||$('memberName').value.trim();
  if(payment!=='신용카드'){select.classList.add('hidden');select.innerHTML='<option value="">카드 선택</option>';return;}
- const cards=cardAliases[alias]||[];
- select.innerHTML='<option value="">카드 선택</option>'+cards.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
- select.classList.remove('hidden');select.value=cards.includes(selected)?selected:'';
- if(!cards.length)select.innerHTML='<option value="">'+(alias?alias+' 별칭의 카드 미등록':'입력자 별칭을 먼저 입력해 주세요')+'</option>';
+ const key=Object.keys(cardAliases).find(name=>name.trim()===alias);
+ const saved=key?cardAliases[key]:[];
+ const cards=(Array.isArray(saved)?saved:String(saved||'').split(/[,，、;；\\n]+/)).map(x=>String(x).trim()).filter(Boolean);
+ const uniqueCards=[...new Set(cards)];
+ select.innerHTML='<option value="">카드 선택</option>'+uniqueCards.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
+ select.classList.remove('hidden');
+ select.value=uniqueCards.includes(selected)?selected:'';
+ if(!uniqueCards.length)select.innerHTML='<option value="">'+(alias?alias+' 별칭의 카드 미등록':'입력자 별칭을 먼저 입력해 주세요')+'</option>';
 }
 $('addCardAlias').onclick=()=>{
  const root=$('cardAliasRows');
@@ -342,6 +346,7 @@ $('cardAliasRows').addEventListener('click',e=>{
 $('saveCardAliases').onclick=()=>saveCardAliasRows(true);
 $('dailyPayment').onchange=()=>updateDailyCardOptions();
 $('dailyAuthor').addEventListener('input',()=>updateDailyCardOptions());
+$('memberName').addEventListener('input',()=>{if(!$('dailyAuthor').value.trim())updateDailyCardOptions();});
 renderCardAliasRows();
 
 if(savedRoom)$('inviteArea').textContent='저장된 초대코드: '+savedRoom+' · Firebase 설정을 저장하면 자동 재연결할 수 있어요.';
