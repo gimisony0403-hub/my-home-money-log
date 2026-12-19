@@ -56,7 +56,18 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
 .no-spend-summary>div{background:#f3faf5;border:1px solid #dcefe1;border-radius:12px;padding:10px 8px;text-align:center;min-width:0}
 .no-spend-summary small{display:block;color:#66816e;font-size:10px;margin-bottom:5px}
 .no-spend-summary strong{display:block;color:#21834d;font-size:16px;white-space:nowrap}
-.daily-day .no-spend-stamp{align-self:center;display:flex;align-items:center;justify-content:center;flex-direction:column;flex-shrink:0;width:35px;height:35px;margin-top:1px;border:3px double #2874c7;border-radius:50%;background:#f3f8ff;color:#2165b2;font-size:7px;font-weight:900;line-height:1.15;letter-spacing:-.5px;text-align:center;transform:rotate(-9deg);white-space:normal;box-shadow:0 1px 2px #2874c726}
+.stamp-picker{margin:12px 0 8px;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.stamp-picker-title{font-size:12px;font-weight:800;margin-bottom:8px}
+.stamp-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.stamp-option{border:1px solid #d9e4f3;border-radius:10px;background:#fff;color:#245f9f;padding:7px 3px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;min-width:0}
+.stamp-option.active{border:2px solid #2874c7;background:#edf5ff}
+.stamp-option .stamp-preview{width:48px;height:48px;border:3px double #2874c7;border-radius:50%;background:#f3f8ff;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.05;transform:rotate(-7deg);font-weight:900;color:#2165b2}
+.stamp-option .stamp-icon{font-size:15px;line-height:1}
+.stamp-option .stamp-words{font-size:7px;letter-spacing:-.5px}
+.daily-day .no-spend-stamp{align-self:center;display:flex;align-items:center;justify-content:center;flex-direction:column;flex-shrink:0;width:35px;height:35px;margin-top:1px;border:3px double #2874c7;border-radius:50%;background:#f3f8ff;color:#2165b2;font-size:7px;font-weight:900;line-height:1.05;letter-spacing:-.5px;text-align:center;transform:rotate(-9deg);white-space:normal;box-shadow:0 1px 2px #2874c726}
+.daily-day .no-spend-stamp .stamp-icon{font-size:9px;line-height:1;margin-bottom:1px}
+.daily-day .no-spend-stamp .stamp-words{font-size:6px;line-height:1.05}
+@media(max-width:380px){.stamp-options{gap:5px}.stamp-option .stamp-preview{width:43px;height:43px}}
 .daily-day.no-spend{background:#f5fbf6;border-color:#dcefe1}
 .daily-day.no-spend.selected{background:#edf8f0;border-color:var(--blue)}
 .daily-weekday{text-align:center;color:var(--muted);font-size:11px;padding:5px 0}.daily-day{min-height:62px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:5px 3px;text-align:left;display:flex;flex-direction:column;gap:4px;min-width:0}.daily-day.selected{border:2px solid var(--blue);background:var(--blue2);padding:4px 2px}.daily-day.today{box-shadow:inset 0 0 0 1px #9aa9ed}.daily-day .daynum{font-size:11px;font-weight:800}.daily-day .dayexpense{font-size:9px;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.daily-day .dayincome{font-size:9px;color:var(--green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.daily-day.empty{background:transparent;border-color:transparent;pointer-events:none}.daily-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.daily-form input,.daily-form select{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px 9px;background:#fff;color:var(--ink);font:inherit;font-size:13px}.daily-form .wide{grid-column:1/-1}.daily-details-item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.daily-details-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.daily-details-meta{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}.daily-details-actions{display:flex;gap:6px;margin-top:8px}.daily-details-actions button{padding:7px 10px;font-size:11px}@media(max-width:430px){.daily-day{min-height:55px}.daily-day .dayexpense,.daily-day .dayincome{font-size:8px}}\n
@@ -90,6 +101,7 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
   <div class="cardhead"><h2>일일 수입·지출 달력</h2><span class="pill">직접 입력 내역</span></div>
   <div class="row"><button class="ghost" id="prevCalendarMonth">이전 달</button><strong id="calendarTitle" style="flex:1;text-align:center"></strong><button class="ghost" id="nextCalendarMonth">다음 달</button></div>
   <div class="no-spend-summary" id="noSpendSummary"><div><small>이번 달 무지출데이</small><strong id="noSpendCount">0일</strong></div><div><small>지출 발생일</small><strong id="spendDayCount">0일</strong></div><div><small>집계 대상</small><strong id="countedDayCount">0일</strong></div></div>
+  <div class="stamp-picker"><div class="stamp-picker-title">무지출데이 도장 고르기</div><div class="stamp-options" id="stampOptions"></div></div>
   <div id="dailyCalendar" class="daily-calendar"></div>
   <div class="notice">이 달력과 수입·지출 합계에는 직접 입력한 상세 거래만 반영됩니다. 기존 캡처 내역은 아래 참고용 목록에 그대로 보존됩니다.</div>
   <div class="cardhead" style="margin-top:16px"><h2 id="dailyFormTitle">거래 직접 입력</h2><span class="hint" id="selectedDateLabel"></span></div>
@@ -265,7 +277,7 @@ function render(){
  const items=m[currentType].filter(x=>!x.deletedAt); $('entryList').innerHTML='';
  items.forEach((it,i)=>{const d=document.createElement('div');d.className='item';d.innerHTML=`<div class="itemtop"><input class="editname" value="${esc(it.name)}" aria-label="항목명"><input class="amount" type="number" min="0" value="${it.amount}" aria-label="금액"><button class="danger">삭제</button></div><div class="hint">입력자: ${esc(it.author||'기존 내역')}</div><div class="itemsub"><label>대분류</label><select class="parent">${(currentType==='income'?defaultCats.income:defaultCats.expense.concat(['저축·투자','기타'])).map(c=>`<option ${c===it.category?'selected':''}>${c}</option>`).join('')}</select></div>`;
  d.querySelector('.editname').onchange=e=>{it.name=e.target.value;it.updatedAt=Date.now();persist();renderBreakdown()};d.querySelector('.amount').onchange=e=>{it.amount=Number(e.target.value)||0;it.updatedAt=Date.now();persist();render()};d.querySelector('.parent').onchange=e=>{it.category=e.target.value;it.updatedAt=Date.now();persist();renderBreakdown()};d.querySelector('button').onclick=()=>{it.deletedAt=Date.now();it.updatedAt=it.deletedAt;persist();render()};$('entryList').append(d)});
- renderBreakdown();renderDashboard();renderAssets();renderDailyCalendar();renderDailyDetails();drawTrend();
+ renderBreakdown();renderDashboard();renderAssets();renderStampPicker();renderDailyCalendar();renderDailyDetails();drawTrend();
 }
 let assetType='투자';
 const assetCategories={투자:['평가금액','배당금','예수금'],저축:['적금','예금']};
@@ -299,6 +311,10 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{currentType=b.datase
 $('month').onchange=()=>{selectedDailyDate=($('month').value||monthNow)+'-01';$('dailyDate').value=selectedDailyDate;render()};$('showCats').onchange=renderBreakdown;$('addEntry').onclick=addCurrent;$('saveMonth').onclick=()=>{persist();alert('저장했어요!')};
 let selectedDailyDate=monthNow+'-01',editingDailyId=null,calendarMonth=monthNow;
 function dailyRows(){return getMonth().dailyTransactions.filter(t=>!t.deletedAt)}
+const stampStyles=[{id:'sprout',name:'새싹',icon:'🌱'},{id:'crown',name:'왕관',icon:'♛'},{id:'sun',name:'햇살',icon:'☀'},{id:'pig',name:'저금통',icon:'🐷'},{id:'home',name:'우리집',icon:'⌂'},{id:'leaf',name:'초록잎',icon:'❧'}];
+let selectedStampStyle=localStorage.getItem('preview_moneylog_stamp_style')||'sprout';
+function stampMarkup(id){const st=stampStyles.find(x=>x.id===id)||stampStyles[0];return '<span class="stamp-icon">'+st.icon+'</span><span class="stamp-words">무지출<br>데이</span>';}
+function renderStampPicker(){const root=$('stampOptions');if(!root)return;root.innerHTML=stampStyles.map(st=>'<button type="button" class="stamp-option '+(selectedStampStyle===st.id?'active':'')+'" data-stamp="'+st.id+'"><span class="stamp-preview">'+stampMarkup(st.id)+'</span><span>'+st.name+'</span></button>').join('');root.querySelectorAll('[data-stamp]').forEach(b=>b.onclick=()=>{selectedStampStyle=b.dataset.stamp;localStorage.setItem('preview_moneylog_stamp_style',selectedStampStyle);renderStampPicker();renderDailyCalendar();});}
 function renderDailyCalendar(){
  const month=$('month').value||monthNow;if(!selectedDailyDate.startsWith(month))selectedDailyDate=month+'-01';
  const [yy,mm]=month.split('-').map(Number),start=new Date(yy,mm-1,1).getDay(),days=new Date(yy,mm,0).getDate();calendarMonth=month;$('calendarTitle').textContent=yy+'년 '+mm+'월';
@@ -309,7 +325,7 @@ function renderDailyCalendar(){
  for(let d=1;d<=days;d++){const date=month+'-'+String(d).padStart(2,'0'),v=sums[date]||{income:0,expense:0};if(d<=countableDays){if(v.expense>0)spendDays++;else noSpend++;}}
  $('noSpendCount').textContent=noSpend+'일';$('spendDayCount').textContent=spendDays+'일';$('countedDayCount').textContent=countableDays+'일';
  for(let i=0;i<start;i++)html+='<div class="daily-day empty"></div>';
- for(let d=1;d<=days;d++){const date=month+'-'+String(d).padStart(2,'0'),v=sums[date]||{income:0,expense:0},stamped=d<=countableDays&&v.expense===0;html+=`<button type="button" class="daily-day ${selectedDailyDate===date?'selected':''} ${date===today?'today':''} ${stamped?'no-spend':''}" data-date="${date}"><span class="daynum">${d}</span>${v.expense?'<span class="dayexpense">-'+fmt(v.expense)+'</span>':''}${v.income?'<span class="dayincome">+'+fmt(v.income)+'</span>':''}${stamped?'<span class="no-spend-stamp"><span>참</span><span>잘했어요</span></span>':''}</button>`;}
+ for(let d=1;d<=days;d++){const date=month+'-'+String(d).padStart(2,'0'),v=sums[date]||{income:0,expense:0},stamped=d<=countableDays&&v.expense===0;html+=`<button type="button" class="daily-day ${selectedDailyDate===date?'selected':''} ${date===today?'today':''} ${stamped?'<span class="no-spend-stamp">'+stampMarkup(selectedStampStyle)+'</span>':''}" data-date="${date}"><span class="daynum">${d}</span>${v.expense?'<span class="dayexpense">-'+fmt(v.expense)+'</span>':''}${v.income?'<span class="dayincome">+'+fmt(v.income)+'</span>':''}${stamped?'<span class="no-spend-stamp"><span>참</span><span>잘했어요</span></span>':''}</button>`;}
  $('dailyCalendar').innerHTML=html;$('dailyCalendar').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{selectedDailyDate=b.dataset.date;$('dailyDate').value=selectedDailyDate;renderDailyCalendar();renderDailyDetails()});
 }
 function renderDailyDetails(){
