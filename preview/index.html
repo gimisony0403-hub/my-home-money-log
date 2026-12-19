@@ -97,7 +97,7 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
  <button class="nav-item" type="button" data-page="capture"><span>📷</span>캡처</button>
  <button class="nav-item" type="button" data-page="settings"><span>⚙️</span>계정·공유</button>
 </nav>
- <div class="page-pane" id="page-dashboard"> <section class="card" id="assetDashboard">
+ <div class="page-pane" id="page-dashboard" hidden> <section class="card" id="assetDashboard">
   <div class="cardhead"><h2>우리 집 자산 대시보드</h2><span class="pill" id="dashboardMonth">이번 달</span></div>
   <div class="dash-tile total"><small>투자·저축 총자산</small><strong id="dashTotalAssets">0원</strong><div class="hint" style="color:#c4ccda;margin-top:5px">평가금액 + 예수금 + 적금 + 예금</div></div>
   <div class="dashboard-grid" style="margin-top:9px">
@@ -112,7 +112,8 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
   </div>
   <div class="hint" style="margin-top:10px">선택한 월에 기록한 자산 금액을 합산해요. 평가금액·잔액은 매월 같은 기준으로 기록하면 증감을 비교하기 좋아요.</div>
  </section>
-
+ </div>
+ <div class="page-pane" id="page-ledger">
  <div class="monthbar"><input type="month" id="month"><span class="hint">월별 가계부</span></div>
  <section class="summary">
   <div class="tile in"><small>이번 달 수입</small><strong id="incomeTotal">0원</strong></div>
