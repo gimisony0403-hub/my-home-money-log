@@ -50,7 +50,7 @@ canvas{width:100%;height:220px}
 .progress{font-size:12px;color:var(--blue);margin-top:10px}
 footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
 @media(max-width:430px){.tile strong{font-size:13px}.tile{padding:12px 8px}.catline{grid-template-columns:82px 1fr 88px}.item{padding:11px}.itemtop .editname{font-size:14px}.itemtop .amount{font-size:16px}.itemsub{gap:7px}}
-</style>
+.daily-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:12px}.daily-weekday{text-align:center;color:var(--muted);font-size:11px;padding:5px 0}.daily-day{min-height:62px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:5px 3px;text-align:left;display:flex;flex-direction:column;gap:4px;min-width:0}.daily-day.selected{border:2px solid var(--blue);background:var(--blue2);padding:4px 2px}.daily-day.today{box-shadow:inset 0 0 0 1px #9aa9ed}.daily-day .daynum{font-size:11px;font-weight:800}.daily-day .dayexpense{font-size:9px;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.daily-day .dayincome{font-size:9px;color:var(--green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.daily-day.empty{background:transparent;border-color:transparent;pointer-events:none}.daily-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.daily-form input,.daily-form select{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px 9px;background:#fff;color:var(--ink);font:inherit;font-size:13px}.daily-form .wide{grid-column:1/-1}.daily-details-item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.daily-details-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.daily-details-meta{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}.daily-details-actions{display:flex;gap:6px;margin-top:8px}.daily-details-actions button{padding:7px 10px;font-size:11px}@media(max-width:430px){.daily-day{min-height:55px}.daily-day .dayexpense,.daily-day .dayincome{font-size:8px}}\n</style>
 </head>
 <body>
 <header><div class="top"><div><div class="brand">우리집 머니로그</div><div class="sub">우리 집 수입과 지출을 함께 기록해요</div></div><span class="pill" style="background:#28344a;color:#dce4f5">v4 · 자산 대시보드</span></div></header>
@@ -60,6 +60,22 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
   <div class="tile in"><small>이번 달 수입</small><strong id="incomeTotal">0원</strong></div>
   <div class="tile out"><small>이번 달 지출</small><strong id="expenseTotal">0원</strong></div>
   <div class="tile"><small>잔액</small><strong id="balanceTotal">0원</strong></div>
+ </section>
+ <section class="card" id="dailyCalendarCard">
+  <div class="cardhead"><h2>일일 수입·지출 달력</h2><span class="pill">직접 입력 내역</span></div>
+  <div class="row"><button class="ghost" id="prevCalendarMonth">이전 달</button><strong id="calendarTitle" style="flex:1;text-align:center"></strong><button class="ghost" id="nextCalendarMonth">다음 달</button></div>
+  <div id="dailyCalendar" class="daily-calendar"></div>
+  <div class="notice">이 달력과 수입·지출 합계에는 직접 입력한 상세 거래만 반영됩니다. 기존 캡처 내역은 아래 참고용 목록에 그대로 보존됩니다.</div>
+  <div class="cardhead" style="margin-top:16px"><h2 id="dailyFormTitle">거래 직접 입력</h2><span class="hint" id="selectedDateLabel"></span></div>
+  <div class="daily-form">
+   <input id="dailyDate" type="date" aria-label="거래 날짜"><select id="dailyType"><option value="expense">지출</option><option value="income">수입</option></select>
+   <input id="dailyAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="금액"><input id="dailyName" placeholder="사용처 / 상세 내용">
+   <select id="dailyCategory"><option>식비</option><option>생활비</option><option>주거·통신</option><option>교육·육아</option><option>교통·자동차</option><option>쇼핑</option><option>여행·숙박</option><option>보험·의료</option><option>취미·여가</option><option>경조사</option><option>기타</option></select>
+   <select id="dailyPayment"><option value="">결제수단 선택</option><option>신용카드</option><option>체크카드</option><option>현금</option><option>계좌이체</option><option>간편결제</option><option>기타</option></select>
+   <input id="dailyAuthor" placeholder="입력자 (엄마/아빠)"><input id="dailyMemo" placeholder="메모 (선택)">
+   <div class="actions wide"><button class="ghost hidden" id="cancelDailyEdit">수정 취소</button><button class="primary" id="saveDaily">거래 추가</button></div>
+  </div>
+  <div class="cardhead" style="margin-top:16px"><h2 id="dailyDetailsTitle">선택한 날짜의 거래</h2><span class="pill" id="dailyDetailsTotal">0원</span></div><div id="dailyDetails" class="itemlist"></div>
  </section>
  <section class="card" id="assetDashboard">
   <div class="cardhead"><h2>우리 집 자산 대시보드</h2><span class="pill" id="dashboardMonth">이번 달</span></div>
@@ -154,8 +170,8 @@ let savedRoom=localStorage.getItem('moneylog_room_code')||'';
 $('memberName').value=localStorage.getItem('moneylog_member_name')||'';
 $('firebaseConfig').value=localStorage.getItem('moneylog_firebase_config')||'';
 function makeId(){return 'm_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10)}
-function normalizeDb(data){const out={};for(const [month,record] of Object.entries(data||{})){if(!/^\d{4}-\d{2}$/.test(month)||!record||typeof record!=='object')continue;out[month]={income:[],expense:[],transfer:[],assets:[]};for(const type of ['income','expense','transfer','assets'])out[month][type]=(Array.isArray(record[type])?record[type]:[]).map(x=>({...x,_syncId:x._syncId||makeId()}));}return out}
-function mergeDB(first,second){const out={};for(const month of new Set([...Object.keys(first||{}),...Object.keys(second||{})])){out[month]={income:[],expense:[],transfer:[],assets:[]};for(const type of ['income','expense','transfer','assets']){const byId=new Map();for(const item of [...((first||{})[month]?.[type]||[]),...((second||{})[month]?.[type]||[])]){const id=item._syncId||makeId();byId.set(id,{...byId.get(id),...item,_syncId:id});}out[month][type]=[...byId.values()];}}return out}
+function normalizeDb(data){const out={};for(const [month,record] of Object.entries(data||{})){if(!/^\d{4}-\d{2}$/.test(month)||!record||typeof record!=='object')continue;out[month]={income:[],expense:[],transfer:[],assets:[],dailyTransactions:[]};for(const type of ['income','expense','transfer','assets','dailyTransactions'])out[month][type]=(Array.isArray(record[type])?record[type]:[]).map(x=>({...x,_syncId:x._syncId||x.id||makeId()}));}return out}
+function mergeDB(first,second){const out={};for(const month of new Set([...Object.keys(first||{}),...Object.keys(second||{})])){out[month]={income:[],expense:[],transfer:[],assets:[],dailyTransactions:[]};for(const type of ['income','expense','transfer','assets','dailyTransactions']){const byId=new Map();for(const item of [...((first||{})[month]?.[type]||[]),...((second||{})[month]?.[type]||[])]){const id=item._syncId||item.id||makeId();byId.set(id,{...byId.get(id),...item,_syncId:id});}out[month][type]=[...byId.values()];}}return out}
 db=normalizeDb(db);
 function setSyncStatus(message,badge){$('syncStatus').textContent=message;if(badge)$('syncBadge').textContent=badge}
 function saveLocalOnly(){localStorage.setItem('moneylog_v2',JSON.stringify(db))}
@@ -188,7 +204,7 @@ $('memberName').onchange=e=>localStorage.setItem('moneylog_member_name',e.target
 if(savedRoom)$('inviteArea').textContent='저장된 초대코드: '+savedRoom+' · Firebase 설정을 저장하면 자동 재연결할 수 있어요.';
 
 const monthNow=new Date().toISOString().slice(0,7); $('month').value=monthNow;
-function getMonth(){let m=$('month').value||monthNow;if(!db[m])db[m]={income:[],expense:[],transfer:[],assets:[]};if(!db[m].transfer)db[m].transfer=[];if(!db[m].assets)db[m].assets=[];return db[m]}
+function getMonth(){let m=$('month').value||monthNow;if(!db[m])db[m]={income:[],expense:[],transfer:[],assets:[],dailyTransactions:[]};if(!db[m].transfer)db[m].transfer=[];if(!db[m].assets)db[m].assets=[];if(!db[m].dailyTransactions)db[m].dailyTransactions=[];return db[m]}
 function persist(){
  db=normalizeDb(db);saveLocalOnly();
  if(remoteRef&&!isApplyingRemote){remoteRef.transaction(current=>mergeDB(normalizeDb(current||{}),db)).catch(e=>setSyncStatus('온라인 저장에 실패했어요: '+e.message,'동기화 오류'));}
@@ -196,13 +212,13 @@ function persist(){
 function autoCat(name){for(const [re,cat] of mapRules)if(re.test(name))return cat;return '기타'}
 function classifyType(name){return /저축|투자|이체/.test(name)?'transfer':'expense'}
 function render(){
- const m=getMonth(), inc=m.income.reduce((s,x)=>s+x.amount,0), exp=m.expense.reduce((s,x)=>s+x.amount,0);
+ const m=getMonth(), inc=m.dailyTransactions.filter(x=>x.type==='income'&&!x.deletedAt).reduce((s,x)=>s+(Number(x.amount)||0),0), exp=m.dailyTransactions.filter(x=>x.type==='expense'&&!x.deletedAt).reduce((s,x)=>s+(Number(x.amount)||0),0);
  $('incomeTotal').textContent=fmt(inc);$('expenseTotal').textContent=fmt(exp);$('balanceTotal').textContent=fmt(inc-exp);
  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.type===currentType));
  const items=m[currentType]; $('entryList').innerHTML='';
  items.forEach((it,i)=>{const d=document.createElement('div');d.className='item';d.innerHTML=`<div class="itemtop"><input class="editname" value="${esc(it.name)}" aria-label="항목명"><input class="amount" type="number" min="0" value="${it.amount}" aria-label="금액"><button class="danger">삭제</button></div><div class="hint">입력자: ${esc(it.author||'기존 내역')}</div><div class="itemsub"><label>대분류</label><select class="parent">${(currentType==='income'?defaultCats.income:defaultCats.expense.concat(['저축·투자','기타'])).map(c=>`<option ${c===it.category?'selected':''}>${c}</option>`).join('')}</select></div>`;
  d.querySelector('.editname').onchange=e=>{it.name=e.target.value;persist();renderBreakdown()};d.querySelector('.amount').onchange=e=>{it.amount=Number(e.target.value)||0;persist();render()};d.querySelector('.parent').onchange=e=>{it.category=e.target.value;persist();renderBreakdown()};d.querySelector('button').onclick=()=>{items.splice(i,1);persist();render()};$('entryList').append(d)});
- renderBreakdown();renderDashboard();renderAssets();drawTrend();
+ renderBreakdown();renderDashboard();renderAssets();renderDailyCalendar();renderDailyDetails();drawTrend();
 }
 let assetType='투자';
 const assetCategories={투자:['평가금액','배당금','예수금'],저축:['적금','예금']};
@@ -210,7 +226,7 @@ function renderDashboard(){
  const m=getMonth(), sum=cat=>m.assets.filter(x=>x.category===cat).reduce((s,x)=>s+(Number(x.amount)||0),0);
  const valuation=sum('평가금액'), cash=sum('예수금'), savings=sum('적금'), deposit=sum('예금');
  const selectedMonth=$('month').value||monthNow, dividend=Object.entries(db).filter(([month])=>month<=selectedMonth).reduce((total,[,record])=>total+(record.assets||[]).filter(x=>x.category==='배당금').reduce((s,x)=>s+(Number(x.amount)||0),0),0);
- const income=m.income.reduce((s,x)=>s+(Number(x.amount)||0),0), expense=m.expense.reduce((s,x)=>s+(Number(x.amount)||0),0);
+ const income=m.dailyTransactions.filter(x=>x.type==='income'&&!x.deletedAt).reduce((s,x)=>s+(Number(x.amount)||0),0), expense=m.dailyTransactions.filter(x=>x.type==='expense'&&!x.deletedAt).reduce((s,x)=>s+(Number(x.amount)||0),0);
  $('dashboardMonth').textContent=$('month').value||monthNow;
  $('dashTotalAssets').textContent=fmt(valuation+cash+savings+deposit);
  $('dashValuation').textContent=fmt(valuation);$('dashDividend').textContent=fmt(dividend);$('dashCash').textContent=fmt(cash);$('dashSavings').textContent=fmt(savings);$('dashDeposit').textContent=fmt(deposit);
@@ -234,14 +250,44 @@ function renderBreakdown(){
 function addCurrent(){const m=getMonth();m[currentType].push({name:'새 항목',amount:0,category:currentType==='income'?'기타 수입':'기타',author:$('memberName').value.trim()||'미지정'});persist();render()}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{currentType=b.dataset.type;render()});
 $('month').onchange=render;$('showCats').onchange=renderBreakdown;$('addEntry').onclick=addCurrent;$('saveMonth').onclick=()=>{persist();alert('저장했어요!')};
+let selectedDailyDate=monthNow+'-01',editingDailyId=null,calendarMonth=monthNow;
+function dailyRows(){return getMonth().dailyTransactions.filter(t=>!t.deletedAt)}
+function renderDailyCalendar(){
+ const month=$('month').value||monthNow;if(!selectedDailyDate.startsWith(month))selectedDailyDate=month+'-01';
+ const [yy,mm]=month.split('-').map(Number),start=new Date(yy,mm-1,1).getDay(),days=new Date(yy,mm,0).getDate();calendarMonth=month;$('calendarTitle').textContent=yy+'년 '+mm+'월';
+ let html=['일','월','화','수','목','금','토'].map(x=>'<div class="daily-weekday">'+x+'</div>').join('');const sums={};
+ dailyRows().forEach(t=>{sums[t.date]??={income:0,expense:0};sums[t.date][t.type]=(sums[t.date][t.type]||0)+(Number(t.amount)||0)});
+ for(let i=0;i<start;i++)html+='<div class="daily-day empty"></div>';
+ for(let d=1;d<=days;d++){const date=month+'-'+String(d).padStart(2,'0'),v=sums[date]||{income:0,expense:0};html+=`<button type="button" class="daily-day ${selectedDailyDate===date?'selected':''} ${date===new Date().toISOString().slice(0,10)?'today':''}" data-date="${date}"><span class="daynum">${d}</span>${v.expense?'<span class="dayexpense">-'+fmt(v.expense)+'</span>':''}${v.income?'<span class="dayincome">+'+fmt(v.income)+'</span>':''}</button>`;}
+ $('dailyCalendar').innerHTML=html;$('dailyCalendar').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{selectedDailyDate=b.dataset.date;$('dailyDate').value=selectedDailyDate;renderDailyCalendar();renderDailyDetails()});
+}
+function renderDailyDetails(){
+ const rows=dailyRows().filter(t=>t.date===selectedDailyDate).sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));$('dailyDetailsTitle').textContent=selectedDailyDate+' 거래 내역';$('selectedDateLabel').textContent=selectedDailyDate;
+ $('dailyDetailsTotal').textContent=fmt(rows.reduce((s,t)=>s+(t.type==='income'?1:-1)*(Number(t.amount)||0),0));const el=$('dailyDetails');el.innerHTML='';
+ if(!rows.length){el.innerHTML='<div class="hint" style="padding:12px 2px">이 날짜에 등록된 상세 거래가 없어요.</div>';return}
+ rows.forEach(t=>{const d=document.createElement('div');d.className='daily-details-item';d.innerHTML=`<div class="daily-details-head"><strong>${esc(t.name)}</strong><b style="color:${t.type==='income'?'var(--green)':'var(--red)'}">${t.type==='income'?'+':'−'}${fmt(t.amount)}</b></div><div class="daily-details-meta">${t.type==='income'?'수입':'지출'} · ${esc(t.category||'기타')} · ${esc(t.paymentMethod||'결제수단 미입력')} · ${esc(t.author||'입력자 미입력')}${t.memo?' · 메모: '+esc(t.memo):''}</div><div class="daily-details-actions"><button class="soft">수정</button><button class="danger">삭제</button></div>`;
+ d.querySelector('.soft').onclick=()=>editDaily(t.id);d.querySelector('.danger').onclick=()=>deleteDaily(t.id);el.append(d)});
+}
+function clearDailyForm(){editingDailyId=null;$('dailyType').value='expense';$('dailyAmount').value='';$('dailyName').value='';$('dailyCategory').value='식비';$('dailyPayment').value='';$('dailyAuthor').value=$('memberName').value.trim();$('dailyMemo').value='';$('dailyFormTitle').textContent='거래 직접 입력';$('saveDaily').textContent='거래 추가';$('cancelDailyEdit').classList.add('hidden')}
+function editDaily(id){const t=dailyRows().find(x=>x.id===id);if(!t)return;editingDailyId=id;$('dailyDate').value=t.date;$('dailyType').value=t.type;$('dailyAmount').value=t.amount;$('dailyName').value=t.name;$('dailyCategory').value=t.category||'기타';$('dailyPayment').value=t.paymentMethod||'';$('dailyAuthor').value=t.author||'';$('dailyMemo').value=t.memo||'';$('dailyFormTitle').textContent='거래 수정';$('saveDaily').textContent='수정 내용 저장';$('cancelDailyEdit').classList.remove('hidden')}
+function deleteDaily(id){if(!confirm('이 거래를 삭제할까요?'))return;const t=dailyRows().find(x=>x.id===id);if(t){t.deletedAt=Date.now();t.updatedAt=t.deletedAt;persist();render()}}
+$('saveDaily').onclick=()=>{const date=$('dailyDate').value,amount=Number($('dailyAmount').value),name=$('dailyName').value.trim();if(!date||date.slice(0,7)!==$('month').value){alert('선택한 월의 날짜를 입력해 주세요.');return}if(!Number.isSafeInteger(amount)||amount<=0){alert('금액은 1원 이상의 정수로 입력해 주세요.');return}if(!name){alert('사용처 또는 상세 내용을 입력해 주세요.');return}
+ const data={date,type:$('dailyType').value,amount,name,category:$('dailyCategory').value,paymentMethod:$('dailyPayment').value,author:$('dailyAuthor').value.trim()||$('memberName').value.trim()||'미지정',memo:$('dailyMemo').value.trim(),updatedAt:Date.now()};
+ if(editingDailyId){const t=dailyRows().find(x=>x.id===editingDailyId);if(t)Object.assign(t,data)}else dailyRows().push({id:makeId(),...data,createdAt:Date.now()});
+ selectedDailyDate=date;persist();clearDailyForm();$('dailyDate').value=date;render()};
+$('cancelDailyEdit').onclick=()=>{clearDailyForm();$('dailyDate').value=selectedDailyDate};
+$('dailyDate').onchange=e=>{if(e.target.value){selectedDailyDate=e.target.value;renderDailyCalendar();renderDailyDetails()}};
+function moveCalendarMonth(delta){const d=new Date(calendarMonth+'-01T00:00:00');d.setMonth(d.getMonth()+delta);const m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');$('month').value=m;selectedDailyDate=m+'-01';$('dailyDate').value=selectedDailyDate;render()}
+$('prevCalendarMonth').onclick=()=>moveCalendarMonth(-1);$('nextCalendarMonth').onclick=()=>moveCalendarMonth(1);
+$('dailyDate').value=selectedDailyDate;$('dailyAuthor').value=$('memberName').value.trim();
 function drawTrend(){
  const canvas=$('trendChart'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
  const count=Number($('trendMonths').value)||6,kind=$('trendType').value;
- const monthHas=m=>kind==='assets'?(db[m]?.assets||[]).length>0:((db[m]?.[kind]||[]).length>0);
+ const monthHas=m=>kind==='assets'?(db[m]?.assets||[]).length>0:((db[m]?.dailyTransactions||[]).some(t=>t.type===kind&&!t.deletedAt));
  const monthsWithData=Object.keys(db).filter(m=>/^\d{4}-\d{2}$/.test(m)&&monthHas(m)).sort();
  const endMonth=monthsWithData.length?monthsWithData[monthsWithData.length-1]:($('month').value||monthNow),end=new Date(endMonth+'-01T00:00:00'),months=[];
  for(let i=count-1;i>=0;i--){const d=new Date(end.getFullYear(),end.getMonth()-i,1);months.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
- const source=m=>kind==='assets'?(db[m]?.assets||[]):(db[m]?.[kind]||[]);
+ const source=m=>kind==='assets'?(db[m]?.assets||[]):(db[m]?.dailyTransactions||[]).filter(t=>t.type===kind&&!t.deletedAt);
  const allCats=[...new Set(months.flatMap(m=>source(m).map(x=>x.category||'기타')))].sort();
  const filter=$('trendCategories'),previouslySelected=new Set([...filter.querySelectorAll('input:checked')].map(x=>x.value)),isFirstRender=!filter.dataset.initialized;
  filter.innerHTML=allCats.map(c=>`<label class="trend-cat"><input type="checkbox" value="${esc(c)}" ${isFirstRender||previouslySelected.has(c)?'checked':''}>${esc(c)}</label>`).join('');filter.dataset.initialized='1';filter.querySelectorAll('input').forEach(input=>input.onchange=drawTrend);
@@ -315,11 +361,11 @@ $('saveImport').onclick=()=>{
 };
 $('exportData').onclick=()=>{persist();let a=document.createElement('a'),blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});a.href=URL.createObjectURL(blob);a.download='우리집머니로그_백업.json';a.click();URL.revokeObjectURL(a.href)};
 $('importDataBtn').onclick=()=>$('backupFile').click();
-$('backupFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());db={...db,...d};persist();render();alert('백업 데이터를 불러왔어요.')}catch{alert('백업 파일을 읽지 못했어요.')}e.target.value=''};
+$('backupFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());db=mergeDB(db,normalizeDb(d));persist();render();alert('백업 데이터를 불러왔어요.')}catch{alert('백업 파일을 읽지 못했어요.')}e.target.value=''};
 $('shareImage').onclick=()=>{
  const m=getMonth(),c=document.createElement('canvas');c.width=900;c.height=600;const x=c.getContext('2d');x.fillStyle='#f5f6fa';x.fillRect(0,0,900,600);x.fillStyle='#172033';x.font='bold 38px sans-serif';x.fillText('우리집 머니로그 · '+$('month').value,55,70);
- x.font='24px sans-serif';x.fillStyle='#159b72';x.fillText('수입  '+fmt(m.income.reduce((s,a)=>s+a.amount,0)),55,140);x.fillStyle='#e35b67';x.fillText('지출  '+fmt(m.expense.reduce((s,a)=>s+a.amount,0)),55,190);x.fillStyle='#4568e8';let av=m.assets.filter(a=>a.category!=='배당금').reduce((s,a)=>s+(Number(a.amount)||0),0);x.fillText('투자·저축 자산  '+fmt(av),55,235);
- if($('showCats').checked){x.fillStyle='#172033';x.font='bold 25px sans-serif';x.fillText('대분류별 지출',55,260);let sums={};m.expense.forEach(a=>sums[a.category]=(sums[a.category]||0)+a.amount);x.font='21px sans-serif';Object.entries(sums).sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([k,v],i)=>x.fillText(k+'   '+fmt(v),65,310+i*34))}
+ x.font='24px sans-serif';x.fillStyle='#159b72';x.fillText('수입  '+fmt(m.dailyTransactions.filter(t=>t.type==='income'&&!t.deletedAt).reduce((s,a)=>s+a.amount,0)),55,140);x.fillStyle='#e35b67';x.fillText('지출  '+fmt(m.dailyTransactions.filter(t=>t.type==='expense'&&!t.deletedAt).reduce((s,a)=>s+a.amount,0)),55,190);x.fillStyle='#4568e8';let av=m.assets.filter(a=>a.category!=='배당금').reduce((s,a)=>s+(Number(a.amount)||0),0);x.fillText('투자·저축 자산  '+fmt(av),55,235);
+ if($('showCats').checked){x.fillStyle='#172033';x.font='bold 25px sans-serif';x.fillText('대분류별 지출',55,260);let sums={};m.dailyTransactions.filter(t=>t.type==='expense'&&!t.deletedAt).forEach(a=>sums[a.category]=(sums[a.category]||0)+a.amount);x.font='21px sans-serif';Object.entries(sums).sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([k,v],i)=>x.fillText(k+'   '+fmt(v),65,310+i*34))}
  c.toBlob(b=>{let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='머니로그_'+$('month').value+'.png';a.click();URL.revokeObjectURL(a.href)});
 };
 render();
