@@ -57,6 +57,8 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
 .no-spend-summary small{display:block;color:#66816e;font-size:10px;margin-bottom:5px}
 .no-spend-summary strong{display:block;color:#21834d;font-size:16px;white-space:nowrap}
 .stamp-picker{margin:12px 0 8px;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.stamp-action{width:100%;margin-top:10px;background:#edf5ff;color:#2165b2;border:1px solid #b9d4f4;border-radius:10px;padding:10px;font-weight:800}
+.stamp-action:disabled{opacity:.45}
 .stamp-picker-title{font-size:12px;font-weight:800;margin-bottom:8px}
 .stamp-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .stamp-option{border:1px solid #d9e4f3;border-radius:10px;background:#fff;color:#245f9f;padding:7px 3px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;min-width:0}
@@ -101,7 +103,6 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
   <div class="cardhead"><h2>일일 수입·지출 달력</h2><span class="pill">직접 입력 내역</span></div>
   <div class="row"><button class="ghost" id="prevCalendarMonth">이전 달</button><strong id="calendarTitle" style="flex:1;text-align:center"></strong><button class="ghost" id="nextCalendarMonth">다음 달</button></div>
   <div class="no-spend-summary" id="noSpendSummary"><div><small>이번 달 무지출데이</small><strong id="noSpendCount">0일</strong></div><div><small>지출 발생일</small><strong id="spendDayCount">0일</strong></div><div><small>집계 대상</small><strong id="countedDayCount">0일</strong></div></div>
-  <div class="stamp-picker"><div class="stamp-picker-title">무지출데이 도장 고르기</div><div class="stamp-options" id="stampOptions"></div></div>
   <div id="dailyCalendar" class="daily-calendar"></div>
   <div class="notice">이 달력과 수입·지출 합계에는 직접 입력한 상세 거래만 반영됩니다. 기존 캡처 내역은 아래 참고용 목록에 그대로 보존됩니다.</div>
   <div class="cardhead" style="margin-top:16px"><h2 id="dailyFormTitle">거래 직접 입력</h2><span class="hint" id="selectedDateLabel"></span></div>
@@ -177,6 +178,7 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
 
  </div>
  <div class="page-pane" id="page-settings" hidden>
+ <section class="card"><div class="cardhead"><h2>무지출데이 도장 디자인</h2></div><div class="hint">원하는 파란색 도장을 선택해 주세요. 달력에 찍을 날짜는 가계부에서 직접 선택할 수 있어요.</div><div class="stamp-picker"><div class="stamp-options" id="stampOptions"></div></div></section>
  <section class="card" id="sharedCard">
   <div class="cardhead"><h2>부부 공동 가계부 연결</h2><span class="pill" id="syncBadge">연결 전</span></div>
   <label class="hint" for="memberName">기본 입력자 이름 (새 거래에 자동 선택)</label>
@@ -320,14 +322,17 @@ function renderDailyCalendar(){
  const [yy,mm]=month.split('-').map(Number),start=new Date(yy,mm-1,1).getDay(),days=new Date(yy,mm,0).getDate();calendarMonth=month;$('calendarTitle').textContent=yy+'년 '+mm+'월';
  let html=['일','월','화','수','목','금','토'].map(x=>'<div class="daily-weekday">'+x+'</div>').join('');const sums={};
  dailyRows().forEach(t=>{sums[t.date]??={income:0,expense:0};sums[t.date][t.type]=(sums[t.date][t.type]||0)+(Number(t.amount)||0)});
- const today=localDateString(),todayMonth=today.slice(0,7),countableDays=month<todayMonth?days:(month===todayMonth?Number(today.slice(8,10)):0);
- let noSpend=0,spendDays=0;
- for(let d=1;d<=days;d++){const date=month+'-'+String(d).padStart(2,'0'),v=sums[date]||{income:0,expense:0};if(d<=countableDays){if(v.expense>0)spendDays++;else noSpend++;}}
- $('noSpendCount').textContent=noSpend+'일';$('spendDayCount').textContent=spendDays+'일';$('countedDayCount').textContent=countableDays+'일';
+ const stamps=getMonth().noSpendStampDates||[];let spendDays=0;
+ for(let d=1;d<=days;d++){const date=month+'-'+String(d).padStart(2,'0'),v=sums[date]||{income:0,expense:0};if(v.expense>0)spendDays++;}
+ $('noSpendCount').textContent=stamps.length+'일';$('spendDayCount').textContent=spendDays+'일';$('countedDayCount').textContent=(stamps.length+spendDays)+'일';
  for(let i=0;i<start;i++)html+='<div class="daily-day empty"></div>';
- for(let d=1;d<=days;d++){const date=month+'-'+String(d).padStart(2,'0'),v=sums[date]||{income:0,expense:0},stamped=d<=countableDays&&v.expense===0;html+=`<button type="button" class="daily-day ${selectedDailyDate===date?'selected':''} ${date===today?'today':''} ${stamped?'<span class="no-spend-stamp">'+stampMarkup(selectedStampStyle)+'</span>':''}" data-date="${date}"><span class="daynum">${d}</span>${v.expense?'<span class="dayexpense">-'+fmt(v.expense)+'</span>':''}${v.income?'<span class="dayincome">+'+fmt(v.income)+'</span>':''}${stamped?'<span class="no-spend-stamp"><span>참</span><span>잘했어요</span></span>':''}</button>`;}
- $('dailyCalendar').innerHTML=html;$('dailyCalendar').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{selectedDailyDate=b.dataset.date;$('dailyDate').value=selectedDailyDate;renderDailyCalendar();renderDailyDetails()});
+ for(let d=1;d<=days;d++){const date=month+'-'+String(d).padStart(2,'0'),v=sums[date]||{income:0,expense:0},stamped=stamps.includes(date);html+=`<button type="button" class="daily-day ${selectedDailyDate===date?'selected':''} ${date===localDateString()?'today':''} ${stamped?'no-spend':''}" data-date="${date}"><span class="daynum">${d}</span>${v.expense?'<span class="dayexpense">-'+fmt(v.expense)+'</span>':''}${v.income?'<span class="dayincome">+'+fmt(v.income)+'</span>':''}${stamped?'<span class="no-spend-stamp">'+stampMarkup(selectedStampStyle)+'</span>':''}</button>`;}
+ $('dailyCalendar').innerHTML=html;$('dailyCalendar').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{selectedDailyDate=b.dataset.date;$('dailyDate').value=selectedDailyDate;renderDailyCalendar();renderDailyDetails();renderStampAction();});
+ if(!$('stampAction')){const a=document.createElement('button');a.id='stampAction';a.type='button';a.className='stamp-action';$('dailyCalendar').after(a);a.onclick=toggleNoSpendStamp;}
+ renderStampAction();
 }
+function renderStampAction(){const b=$('stampAction');if(!b)return;const m=getMonth(),stamps=m.noSpendStampDates||[],has=stamps.includes(selectedDailyDate),hasExpense=dailyRows().some(t=>t.date===selectedDailyDate&&t.type==='expense');b.textContent=has?'도장 취소하기':'선택한 날짜에 무지출데이 도장 찍기';b.disabled=!has&&hasExpense;if(!has&&hasExpense)b.textContent='지출 내역이 있어 도장을 찍을 수 없어요';}
+function toggleNoSpendStamp(){const m=getMonth(),stamps=m.noSpendStampDates||[],i=stamps.indexOf(selectedDailyDate);if(i>=0)stamps.splice(i,1);else{if(dailyRows().some(t=>t.date===selectedDailyDate&&t.type==='expense'))return;stamps.push(selectedDailyDate);}m.noSpendStampDates=stamps;persist();renderDailyCalendar();}
 function renderDailyDetails(){
  const rows=dailyRows().filter(t=>t.date===selectedDailyDate).sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));$('dailyDetailsTitle').textContent=selectedDailyDate+' 거래 내역';$('selectedDateLabel').textContent=selectedDailyDate;
  $('dailyDetailsTotal').textContent=fmt(rows.reduce((s,t)=>s+(t.type==='income'?1:-1)*(Number(t.amount)||0),0));const el=$('dailyDetails');el.innerHTML='';
