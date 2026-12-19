@@ -89,7 +89,7 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
    <input id="dailyAmount" type="text" inputmode="numeric" pattern="[0-9,]*" placeholder="금액 (예: 15000)"><input id="dailyName" placeholder="사용처 / 상세 내용">
    <select id="dailyCategory"><option>식비</option><option>생활비</option><option>주거·통신</option><option>교육·육아</option><option>교통·자동차</option><option>쇼핑</option><option>여행·숙박</option><option>보험·의료</option><option>취미·여가</option><option>경조사</option><option>기타</option></select>
    <select id="dailyPayment"><option value="">결제수단 선택</option><option>신용카드</option><option>체크카드</option><option>현금</option><option>계좌이체</option><option>간편결제</option><option>기타</option></select>
-   <input id="dailyAuthor" placeholder="입력자 (엄마/아빠)"><input id="dailyMemo" placeholder="메모 (선택)">
+   <input id="dailyAuthor" placeholder="입력자 (기본값 자동 적용)"><input id="dailyMemo" placeholder="메모 (선택)">
    <div class="actions wide"><button class="ghost hidden" id="cancelDailyEdit">수정 취소</button><button class="primary" id="saveDaily">거래 추가</button></div>
   </div>
   <div class="cardhead" style="margin-top:16px"><h2 id="dailyDetailsTitle">선택한 날짜의 거래</h2><span class="pill" id="dailyDetailsTotal">0원</span></div><div id="dailyDetails" class="itemlist"></div>
@@ -158,7 +158,7 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
  <div class="page-pane" id="page-settings" hidden>
  <section class="card" id="sharedCard">
   <div class="cardhead"><h2>부부 공동 가계부 연결</h2><span class="pill" id="syncBadge">연결 전</span></div>
-  <label class="hint" for="memberName">내 이름(입력자 표시)</label>
+  <label class="hint" for="memberName">기본 입력자 이름 (새 거래에 자동 선택)</label>
   <input id="memberName" class="editname" style="width:100%;margin:6px 0 12px" placeholder="예: 엄마 또는 아빠">
   <label class="hint" for="firebaseConfig">Firebase 설정 정보</label>
   <textarea id="firebaseConfig" rows="4" style="width:100%;border:1px solid #e9edf3;border-radius:10px;padding:10px;font:12px monospace" placeholder='Firebase 웹 앱 설정 JSON을 여기에 붙여넣기'></textarea>
