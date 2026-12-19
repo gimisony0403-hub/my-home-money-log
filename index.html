@@ -130,7 +130,7 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
   <div id="syncStatus" class="notice">실시간 공유를 사용하려면 Firebase 프로젝트 설정이 필요해요. 설정 방법은 앱 사용 안내를 참고해 주세요.</div>
  </section>
  <section class="card">
-  <div class="cardhead"><h2>월간 내역</h2><label class="toggle"><input type="checkbox" id="showCats" checked> 대분류 표시</label></div>
+  <div class="cardhead"><h2>기존 캡처 참고 내역</h2><label class="toggle"><input type="checkbox" id="showCats" checked> 대분류 표시</label></div><div class="notice">이 목록은 기존 캡처에서 가져온 참고용 데이터예요. 새 수입·지출 합계에는 포함되지 않으며, 새 거래는 위 달력에서 직접 입력해 주세요.</div>
   <div class="tabs"><button class="tab active" data-type="expense">지출</button><button class="tab" data-type="income">수입</button></div>
   <div id="categoryBreakdown" class="category-summary"></div>
   <div id="entryList" class="itemlist"></div>
@@ -170,8 +170,8 @@ let savedRoom=localStorage.getItem('moneylog_room_code')||'';
 $('memberName').value=localStorage.getItem('moneylog_member_name')||'';
 $('firebaseConfig').value=localStorage.getItem('moneylog_firebase_config')||'';
 function makeId(){return 'm_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10)}
-function normalizeDb(data){const out={};for(const [month,record] of Object.entries(data||{})){if(!/^\d{4}-\d{2}$/.test(month)||!record||typeof record!=='object')continue;out[month]={income:[],expense:[],transfer:[],assets:[],dailyTransactions:[]};for(const type of ['income','expense','transfer','assets','dailyTransactions'])out[month][type]=(Array.isArray(record[type])?record[type]:[]).map(x=>({...x,_syncId:x._syncId||x.id||makeId()}));}return out}
-function mergeDB(first,second){const out={};for(const month of new Set([...Object.keys(first||{}),...Object.keys(second||{})])){out[month]={income:[],expense:[],transfer:[],assets:[],dailyTransactions:[]};for(const type of ['income','expense','transfer','assets','dailyTransactions']){const byId=new Map();for(const item of [...((first||{})[month]?.[type]||[]),...((second||{})[month]?.[type]||[])]){const id=item._syncId||item.id||makeId();byId.set(id,{...byId.get(id),...item,_syncId:id});}out[month][type]=[...byId.values()];}}return out}
+function normalizeDb(data){const out={};for(const [month,record] of Object.entries(data||{})){if(!/^\d{4}-\d{2}$/.test(month)||!record||typeof record!=='object')continue;out[month]={...record,income:[],expense:[],transfer:[],assets:[],dailyTransactions:[]};for(const type of ['income','expense','transfer','assets','dailyTransactions'])out[month][type]=(Array.isArray(record[type])?record[type]:[]).map(x=>({...x,_syncId:x._syncId||x.id||makeId()}));}return out}
+function mergeDB(first,second){const out={};for(const month of new Set([...Object.keys(first||{}),...Object.keys(second||{})])){out[month]={...(first||{})[month],...(second||{})[month],income:[],expense:[],transfer:[],assets:[],dailyTransactions:[]};for(const type of ['income','expense','transfer','assets','dailyTransactions']){const byId=new Map();for(const item of [...((first||{})[month]?.[type]||[]),...((second||{})[month]?.[type]||[])]){const id=item._syncId||item.id||makeId(),previous=byId.get(id);if(!previous){byId.set(id,{...item,_syncId:id});continue;}const previousTime=Number(previous.updatedAt||previous.createdAt||0),nextTime=Number(item.updatedAt||item.createdAt||0),newer=nextTime>=previousTime?item:previous,older=newer===item?previous:item;byId.set(id,{...older,...newer,_syncId:id});}out[month][type]=[...byId.values()];}}return out}
 db=normalizeDb(db);
 function setSyncStatus(message,badge){$('syncStatus').textContent=message;if(badge)$('syncBadge').textContent=badge}
 function saveLocalOnly(){localStorage.setItem('moneylog_v2',JSON.stringify(db))}
@@ -197,17 +197,18 @@ function attachRoom(code){
  $('inviteArea').classList.remove('hidden');$('inviteArea').textContent='공동 가계부 초대코드: '+code+' · 남편에게 이 코드를 알려주세요.';
 }
 async function createSharedRoom(){try{const user=await ensureFirebase();const code=Array.from({length:10},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');await firebase.database().ref('rooms/'+code+'/members/'+user.uid).set(true);remoteRef=firebase.database().ref('rooms/'+code+'/data');await remoteRef.set(db);attachRoom(code);setSyncStatus('공동 가계부를 만들었어요. 초대코드를 남편에게 공유해 주세요.','공유 중');}catch(e){setSyncStatus(e.message||'공동 가계부 생성에 실패했어요.','연결 실패')}}
-async function joinSharedRoom(){const code=prompt('남편에게 받은 초대코드 10자리를 입력해 주세요.');if(!code)return;const normalized=code.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{10}$/.test(normalized)){alert('초대코드 10자리를 확인해 주세요.');return;}try{const user=await ensureFirebase();await firebase.database().ref('rooms/'+normalized+'/members/'+user.uid).set(true);const ref=firebase.database().ref('rooms/'+normalized+'/data');const snap=await ref.once('value');db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();await ref.set(db);attachRoom(normalized);setSyncStatus('공동 가계부에 참여했어요.','공유 중');render();}catch(e){setSyncStatus(e.message||'초대코드 연결에 실패했어요.','연결 실패')}}
-$('saveFirebaseConfig').onclick=async()=>{try{const user=await ensureFirebase();if(savedRoom){const memberRef=firebase.database().ref('rooms/'+savedRoom+'/members/'+user.uid);await memberRef.set(true);remoteRef=firebase.database().ref('rooms/'+savedRoom+'/data');const snap=await remoteRef.once('value');db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();await remoteRef.set(db);attachRoom(savedRoom);render();}else{setSyncStatus('Firebase 설정을 저장했어요. 이제 공동 가계부를 만들거나 초대코드로 참여하세요.','설정 완료')}}catch(e){setSyncStatus(e.message||'설정에 실패했어요.','연결 실패')}};
+async function joinSharedRoom(){const code=prompt('남편에게 받은 초대코드 10자리를 입력해 주세요.');if(!code)return;const normalized=code.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{10}$/.test(normalized)){alert('초대코드 10자리를 확인해 주세요.');return;}try{const user=await ensureFirebase();await firebase.database().ref('rooms/'+normalized+'/members/'+user.uid).set(true);const ref=firebase.database().ref('rooms/'+normalized+'/data');await ref.transaction(current=>mergeDB(normalizeDb(current||{}),db));const snap=await ref.once('value');db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();attachRoom(normalized);setSyncStatus('공동 가계부에 참여했어요.','공유 중');render();}catch(e){setSyncStatus(e.message||'초대코드 연결에 실패했어요.','연결 실패')}}
+$('saveFirebaseConfig').onclick=async()=>{try{const user=await ensureFirebase();if(savedRoom){const memberRef=firebase.database().ref('rooms/'+savedRoom+'/members/'+user.uid);await memberRef.set(true);remoteRef=firebase.database().ref('rooms/'+savedRoom+'/data');await remoteRef.transaction(current=>mergeDB(normalizeDb(current||{}),db));const snap=await remoteRef.once('value');db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();attachRoom(savedRoom);render();}else{setSyncStatus('Firebase 설정을 저장했어요. 이제 공동 가계부를 만들거나 초대코드로 참여하세요.','설정 완료')}}catch(e){setSyncStatus(e.message||'설정에 실패했어요.','연결 실패')}};
 $('createRoom').onclick=createSharedRoom;$('joinRoom').onclick=joinSharedRoom;
 $('memberName').onchange=e=>localStorage.setItem('moneylog_member_name',e.target.value.trim());
 if(savedRoom)$('inviteArea').textContent='저장된 초대코드: '+savedRoom+' · Firebase 설정을 저장하면 자동 재연결할 수 있어요.';
 
-const monthNow=new Date().toISOString().slice(0,7); $('month').value=monthNow;
+const localDateString=(date=new Date())=>{const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d};
+const monthNow=localDateString().slice(0,7); $('month').value=monthNow;
 function getMonth(){let m=$('month').value||monthNow;if(!db[m])db[m]={income:[],expense:[],transfer:[],assets:[],dailyTransactions:[]};if(!db[m].transfer)db[m].transfer=[];if(!db[m].assets)db[m].assets=[];if(!db[m].dailyTransactions)db[m].dailyTransactions=[];return db[m]}
 function persist(){
  db=normalizeDb(db);saveLocalOnly();
- if(remoteRef&&!isApplyingRemote){remoteRef.transaction(current=>mergeDB(normalizeDb(current||{}),db)).catch(e=>setSyncStatus('온라인 저장에 실패했어요: '+e.message,'동기화 오류'));}
+ if(remoteRef&&!isApplyingRemote){remoteRef.transaction(current=>mergeDB(normalizeDb(current||{}),db)).then(result=>{if(result.committed){db=mergeDB(db,normalizeDb(result.snapshot.val()||{}));saveLocalOnly();render();}}).catch(e=>setSyncStatus('온라인 저장에 실패했어요: '+e.message,'동기화 오류'));}
 }
 function autoCat(name){for(const [re,cat] of mapRules)if(re.test(name))return cat;return '기타'}
 function classifyType(name){return /저축|투자|이체/.test(name)?'transfer':'expense'}
@@ -215,17 +216,17 @@ function render(){
  const m=getMonth(), inc=m.dailyTransactions.filter(x=>x.type==='income'&&!x.deletedAt).reduce((s,x)=>s+(Number(x.amount)||0),0), exp=m.dailyTransactions.filter(x=>x.type==='expense'&&!x.deletedAt).reduce((s,x)=>s+(Number(x.amount)||0),0);
  $('incomeTotal').textContent=fmt(inc);$('expenseTotal').textContent=fmt(exp);$('balanceTotal').textContent=fmt(inc-exp);
  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.type===currentType));
- const items=m[currentType]; $('entryList').innerHTML='';
+ const items=m[currentType].filter(x=>!x.deletedAt); $('entryList').innerHTML='';
  items.forEach((it,i)=>{const d=document.createElement('div');d.className='item';d.innerHTML=`<div class="itemtop"><input class="editname" value="${esc(it.name)}" aria-label="항목명"><input class="amount" type="number" min="0" value="${it.amount}" aria-label="금액"><button class="danger">삭제</button></div><div class="hint">입력자: ${esc(it.author||'기존 내역')}</div><div class="itemsub"><label>대분류</label><select class="parent">${(currentType==='income'?defaultCats.income:defaultCats.expense.concat(['저축·투자','기타'])).map(c=>`<option ${c===it.category?'selected':''}>${c}</option>`).join('')}</select></div>`;
- d.querySelector('.editname').onchange=e=>{it.name=e.target.value;persist();renderBreakdown()};d.querySelector('.amount').onchange=e=>{it.amount=Number(e.target.value)||0;persist();render()};d.querySelector('.parent').onchange=e=>{it.category=e.target.value;persist();renderBreakdown()};d.querySelector('button').onclick=()=>{items.splice(i,1);persist();render()};$('entryList').append(d)});
+ d.querySelector('.editname').onchange=e=>{it.name=e.target.value;it.updatedAt=Date.now();persist();renderBreakdown()};d.querySelector('.amount').onchange=e=>{it.amount=Number(e.target.value)||0;it.updatedAt=Date.now();persist();render()};d.querySelector('.parent').onchange=e=>{it.category=e.target.value;it.updatedAt=Date.now();persist();renderBreakdown()};d.querySelector('button').onclick=()=>{it.deletedAt=Date.now();it.updatedAt=it.deletedAt;persist();render()};$('entryList').append(d)});
  renderBreakdown();renderDashboard();renderAssets();renderDailyCalendar();renderDailyDetails();drawTrend();
 }
 let assetType='투자';
 const assetCategories={투자:['평가금액','배당금','예수금'],저축:['적금','예금']};
 function renderDashboard(){
- const m=getMonth(), sum=cat=>m.assets.filter(x=>x.category===cat).reduce((s,x)=>s+(Number(x.amount)||0),0);
+ const m=getMonth(), sum=cat=>m.assets.filter(x=>!x.deletedAt&&x.category===cat).reduce((s,x)=>s+(Number(x.amount)||0),0);
  const valuation=sum('평가금액'), cash=sum('예수금'), savings=sum('적금'), deposit=sum('예금');
- const selectedMonth=$('month').value||monthNow, dividend=Object.entries(db).filter(([month])=>month<=selectedMonth).reduce((total,[,record])=>total+(record.assets||[]).filter(x=>x.category==='배당금').reduce((s,x)=>s+(Number(x.amount)||0),0),0);
+ const selectedMonth=$('month').value||monthNow, dividend=Object.entries(db).filter(([month])=>month<=selectedMonth).reduce((total,[,record])=>total+(record.assets||[]).filter(x=>!x.deletedAt&&x.category==='배당금').reduce((s,x)=>s+(Number(x.amount)||0),0),0);
  const income=m.dailyTransactions.filter(x=>x.type==='income'&&!x.deletedAt).reduce((s,x)=>s+(Number(x.amount)||0),0), expense=m.dailyTransactions.filter(x=>x.type==='expense'&&!x.deletedAt).reduce((s,x)=>s+(Number(x.amount)||0),0);
  $('dashboardMonth').textContent=$('month').value||monthNow;
  $('dashTotalAssets').textContent=fmt(valuation+cash+savings+deposit);
@@ -234,17 +235,17 @@ function renderDashboard(){
 }
 function renderAssets(){
  const arr=getMonth().assets;const list=$('assetList');list.innerHTML='';
- const visible=arr.map((x,i)=>({...x,_index:i})).filter(x=>assetType==='투자'?['평가금액','배당금','예수금'].includes(x.category):['적금','예금'].includes(x.category));
+ const visible=arr.map((x,i)=>({...x,_index:i})).filter(x=>!x.deletedAt).filter(x=>assetType==='투자'?['평가금액','배당금','예수금'].includes(x.category):['적금','예금'].includes(x.category));
  if(!visible.length){list.innerHTML='<div class="hint" style="padding:12px 2px">아직 등록된 투자·저축 내역이 없어요.</div>';return;}
  visible.forEach(it=>{const d=document.createElement('div');d.className='item';d.innerHTML=`<div class="itemtop"><input class="editname" value="${esc(it.name)}"><input class="amount" type="number" min="0" value="${Number(it.amount)||0}"><button class="danger">삭제</button></div><div class="itemsub"><label>자산 구분</label><select class="parent">${assetCategories[assetType].map(c=>`<option ${c===it.category?'selected':''}>${c}</option>`).join('')}</select><span class="hint" style="align-self:center">${esc(it.author||'기존 내역')}</span></div>`;
- d.querySelector('.editname').onchange=e=>{arr[it._index].name=e.target.value;persist();renderDashboard()};d.querySelector('.amount').onchange=e=>{arr[it._index].amount=Number(e.target.value)||0;persist();renderDashboard();drawTrend()};d.querySelector('.parent').onchange=e=>{arr[it._index].category=e.target.value;persist();render()};d.querySelector('button').onclick=()=>{arr.splice(it._index,1);persist();render()};list.append(d)});
+ d.querySelector('.editname').onchange=e=>{arr[it._index].name=e.target.value;arr[it._index].updatedAt=Date.now();persist();renderDashboard()};d.querySelector('.amount').onchange=e=>{arr[it._index].amount=Number(e.target.value)||0;arr[it._index].updatedAt=Date.now();persist();renderDashboard();drawTrend()};d.querySelector('.parent').onchange=e=>{arr[it._index].category=e.target.value;arr[it._index].updatedAt=Date.now();persist();render()};d.querySelector('button').onclick=()=>{arr[it._index].deletedAt=Date.now();arr[it._index].updatedAt=arr[it._index].deletedAt;persist();render()};list.append(d)});
 }
 document.querySelectorAll('[data-asset-type]').forEach(b=>b.onclick=()=>{assetType=b.dataset.assetType;document.querySelectorAll('[data-asset-type]').forEach(x=>x.classList.toggle('active',x===b));$('assetCategory').innerHTML=assetCategories[assetType].map(c=>`<option>${c}</option>`).join('');renderAssets()});
 $('addAsset').onclick=()=>{const name=$('assetName').value.trim()||$('assetCategory').value;const amount=Number($('assetAmount').value)||0;if(!amount){alert('금액을 입력해 주세요.');return;}getMonth().assets.push({name,amount,category:$('assetCategory').value,author:$('memberName').value.trim()||'미지정'});$('assetName').value='';$('assetAmount').value='';persist();render()};
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderBreakdown(){
  const el=$('categoryBreakdown');if(!$('showCats').checked){el.classList.add('hidden');return}el.classList.remove('hidden');
- const arr=getMonth()[currentType], sums={};arr.forEach(x=>sums[x.category]=(sums[x.category]||0)+x.amount);
+ const arr=getMonth()[currentType].filter(x=>!x.deletedAt), sums={};arr.forEach(x=>sums[x.category]=(sums[x.category]||0)+x.amount);
  const max=Math.max(1,...Object.values(sums));el.innerHTML=Object.entries(sums).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="catline"><span>${esc(c)}</span><div class="barbg"><div class="barfill" style="width:${v/max*100}%"></div></div><b>${fmt(v)}</b></div>`).join('')||'<div class="hint">아직 입력된 항목이 없어요.</div>';
 }
 function addCurrent(){const m=getMonth();m[currentType].push({name:'새 항목',amount:0,category:currentType==='income'?'기타 수입':'기타',author:$('memberName').value.trim()||'미지정'});persist();render()}
@@ -258,7 +259,7 @@ function renderDailyCalendar(){
  let html=['일','월','화','수','목','금','토'].map(x=>'<div class="daily-weekday">'+x+'</div>').join('');const sums={};
  dailyRows().forEach(t=>{sums[t.date]??={income:0,expense:0};sums[t.date][t.type]=(sums[t.date][t.type]||0)+(Number(t.amount)||0)});
  for(let i=0;i<start;i++)html+='<div class="daily-day empty"></div>';
- for(let d=1;d<=days;d++){const date=month+'-'+String(d).padStart(2,'0'),v=sums[date]||{income:0,expense:0};html+=`<button type="button" class="daily-day ${selectedDailyDate===date?'selected':''} ${date===new Date().toISOString().slice(0,10)?'today':''}" data-date="${date}"><span class="daynum">${d}</span>${v.expense?'<span class="dayexpense">-'+fmt(v.expense)+'</span>':''}${v.income?'<span class="dayincome">+'+fmt(v.income)+'</span>':''}</button>`;}
+ for(let d=1;d<=days;d++){const date=month+'-'+String(d).padStart(2,'0'),v=sums[date]||{income:0,expense:0};html+=`<button type="button" class="daily-day ${selectedDailyDate===date?'selected':''} ${date===localDateString()?'today':''}" data-date="${date}"><span class="daynum">${d}</span>${v.expense?'<span class="dayexpense">-'+fmt(v.expense)+'</span>':''}${v.income?'<span class="dayincome">+'+fmt(v.income)+'</span>':''}</button>`;}
  $('dailyCalendar').innerHTML=html;$('dailyCalendar').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{selectedDailyDate=b.dataset.date;$('dailyDate').value=selectedDailyDate;renderDailyCalendar();renderDailyDetails()});
 }
 function renderDailyDetails(){
@@ -287,7 +288,7 @@ function drawTrend(){
  const monthsWithData=Object.keys(db).filter(m=>/^\d{4}-\d{2}$/.test(m)&&monthHas(m)).sort();
  const endMonth=monthsWithData.length?monthsWithData[monthsWithData.length-1]:($('month').value||monthNow),end=new Date(endMonth+'-01T00:00:00'),months=[];
  for(let i=count-1;i>=0;i--){const d=new Date(end.getFullYear(),end.getMonth()-i,1);months.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
- const source=m=>kind==='assets'?(db[m]?.assets||[]):(db[m]?.dailyTransactions||[]).filter(t=>t.type===kind&&!t.deletedAt);
+ const source=m=>kind==='assets'?(db[m]?.assets||[]).filter(x=>!x.deletedAt):(db[m]?.dailyTransactions||[]).filter(t=>t.type===kind&&!t.deletedAt);
  const allCats=[...new Set(months.flatMap(m=>source(m).map(x=>x.category||'기타')))].sort();
  const filter=$('trendCategories'),previouslySelected=new Set([...filter.querySelectorAll('input:checked')].map(x=>x.value)),isFirstRender=!filter.dataset.initialized;
  filter.innerHTML=allCats.map(c=>`<label class="trend-cat"><input type="checkbox" value="${esc(c)}" ${isFirstRender||previouslySelected.has(c)?'checked':''}>${esc(c)}</label>`).join('');filter.dataset.initialized='1';filter.querySelectorAll('input').forEach(input=>input.onchange=drawTrend);
@@ -356,7 +357,7 @@ function renderPending(){
 }
 $('addImport').onclick=()=>{pending.push({name:'새 항목',amount:0,category:'기타',type:'expense'});renderPending()};
 $('saveImport').onclick=()=>{
- const m=getMonth();pending.forEach(it=>{if(!it.name.trim())return;if(it.type==='asset'){m.assets.push({name:it.name,amount:it.amount,category:it.category||'평가금액',author:$('memberName').value.trim()||'미지정'});return;}let type=it.type==='income'?'income':(it.type==='transfer'?'transfer':'expense');m[type].push({name:it.name,amount:it.amount,category:it.category||'기타',author:$('memberName').value.trim()||'미지정'})});
+ const m=getMonth();pending.forEach(it=>{if(!it.name.trim())return;if(it.type==='asset'){m.assets.push({name:it.name,amount:it.amount,category:it.category||'평가금액',author:$('memberName').value.trim()||'미지정',createdAt:Date.now(),updatedAt:Date.now()});return;}let type=it.type==='income'?'income':(it.type==='transfer'?'transfer':'expense');m[type].push({name:it.name,amount:it.amount,category:it.category||'기타',author:$('memberName').value.trim()||'미지정',createdAt:Date.now(),updatedAt:Date.now()})});
  persist();pending=[];$('importCard').classList.add('hidden');$('ocrProgress').textContent='가계부에 반영했어요!';render();
 };
 $('exportData').onclick=()=>{persist();let a=document.createElement('a'),blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});a.href=URL.createObjectURL(blob);a.download='우리집머니로그_백업.json';a.click();URL.revokeObjectURL(a.href)};
@@ -364,7 +365,7 @@ $('importDataBtn').onclick=()=>$('backupFile').click();
 $('backupFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());db=mergeDB(db,normalizeDb(d));persist();render();alert('백업 데이터를 불러왔어요.')}catch{alert('백업 파일을 읽지 못했어요.')}e.target.value=''};
 $('shareImage').onclick=()=>{
  const m=getMonth(),c=document.createElement('canvas');c.width=900;c.height=600;const x=c.getContext('2d');x.fillStyle='#f5f6fa';x.fillRect(0,0,900,600);x.fillStyle='#172033';x.font='bold 38px sans-serif';x.fillText('우리집 머니로그 · '+$('month').value,55,70);
- x.font='24px sans-serif';x.fillStyle='#159b72';x.fillText('수입  '+fmt(m.dailyTransactions.filter(t=>t.type==='income'&&!t.deletedAt).reduce((s,a)=>s+a.amount,0)),55,140);x.fillStyle='#e35b67';x.fillText('지출  '+fmt(m.dailyTransactions.filter(t=>t.type==='expense'&&!t.deletedAt).reduce((s,a)=>s+a.amount,0)),55,190);x.fillStyle='#4568e8';let av=m.assets.filter(a=>a.category!=='배당금').reduce((s,a)=>s+(Number(a.amount)||0),0);x.fillText('투자·저축 자산  '+fmt(av),55,235);
+ x.font='24px sans-serif';x.fillStyle='#159b72';x.fillText('수입  '+fmt(m.dailyTransactions.filter(t=>t.type==='income'&&!t.deletedAt).reduce((s,a)=>s+a.amount,0)),55,140);x.fillStyle='#e35b67';x.fillText('지출  '+fmt(m.dailyTransactions.filter(t=>t.type==='expense'&&!t.deletedAt).reduce((s,a)=>s+a.amount,0)),55,190);x.fillStyle='#4568e8';let av=m.assets.filter(a=>!a.deletedAt&&a.category!=='배당금').reduce((s,a)=>s+(Number(a.amount)||0),0);x.fillText('투자·저축 자산  '+fmt(av),55,235);
  if($('showCats').checked){x.fillStyle='#172033';x.font='bold 25px sans-serif';x.fillText('대분류별 지출',55,260);let sums={};m.dailyTransactions.filter(t=>t.type==='expense'&&!t.deletedAt).forEach(a=>sums[a.category]=(sums[a.category]||0)+a.amount);x.font='21px sans-serif';Object.entries(sums).sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([k,v],i)=>x.fillText(k+'   '+fmt(v),65,310+i*34))}
  c.toBlob(b=>{let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='머니로그_'+$('month').value+'.png';a.click();URL.revokeObjectURL(a.href)});
 };
