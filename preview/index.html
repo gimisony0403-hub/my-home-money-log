@@ -303,14 +303,20 @@ function attachRoom(code){
    if(!snap.exists())return;
    const shared=snap.val();
    if(shared&&typeof shared==='object'&&!Array.isArray(shared)){
-    const next=JSON.stringify(shared);
+    // 원격 스냅샷이 다른 기기의 오래된/부분 데이터여도 현재 기기 별칭을 덮어쓰지 않고 합친다.
+    const merged={...shared};
+    Object.entries(cardAliases||{}).forEach(([name,cards])=>{
+     merged[name]=[...new Set([...normalizeCardAliasCards(merged[name]),...normalizeCardAliasCards(cards)])];
+    });
+    const next=JSON.stringify(merged);
     if(next!==JSON.stringify(cardAliases)){
      backupCardAliases();
-     cardAliases=shared;
+     cardAliases=merged;
      localStorage.setItem('preview_moneylog_card_aliases',next);
      renderCardAliasRows();
      updateDailyCardOptions($('dailyCard').value);
     }
+    if(JSON.stringify(shared)!==next)aliasRemoteRef.set(merged).catch(e=>console.warn('별칭 병합 동기화 실패',e));
    }
   });
  }).catch(e=>{console.warn('공유 별칭 동기화 실패',e);$('cardAliasStatus').textContent='카드 별칭 동기화에 실패했어요. Firebase 권한을 확인해 주세요.';});
