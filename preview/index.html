@@ -109,6 +109,7 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
   <div class="no-spend-summary" id="noSpendSummary"><div><small>이번 달 무지출데이</small><strong id="noSpendCount">0일</strong></div><div><small>지출 발생일</small><strong id="spendDayCount">0일</strong></div><div><small>집계 대상</small><strong id="countedDayCount">0일</strong></div></div>
   <div id="dailyCalendar" class="daily-calendar"></div>
   <div class="notice">이 달력과 수입·지출 합계에는 직접 입력한 상세 거래만 반영됩니다. 기존 캡처 내역은 아래 참고용 목록에 그대로 보존됩니다.</div>
+  <div class="cardhead" style="margin-top:16px"><h2 id="dailyDetailsTitle">선택한 날짜의 거래</h2><span class="pill" id="dailyDetailsTotal">0원</span></div><div id="dailyDetails" class="itemlist"></div>
   <div class="cardhead" style="margin-top:16px"><h2 id="dailyFormTitle">거래 직접 입력</h2><span class="hint" id="selectedDateLabel"></span></div>
   <div class="daily-form">
    <input id="dailyDate" type="date" aria-label="거래 날짜"><select id="dailyType"><option value="expense">지출</option><option value="income">수입</option></select>
@@ -118,7 +119,6 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
    <input id="dailyAuthor" placeholder="입력자 (기본값 자동 적용)"><input id="dailyMemo" placeholder="메모 (선택)">
    <div class="actions wide"><button class="ghost hidden" id="cancelDailyEdit">수정 취소</button><button class="primary" id="saveDaily">거래 추가</button></div>
   </div>
-  <div class="cardhead" style="margin-top:16px"><h2 id="dailyDetailsTitle">선택한 날짜의 거래</h2><span class="pill" id="dailyDetailsTotal">0원</span></div><div id="dailyDetails" class="itemlist"></div>
  </section>
  <section class="card" id="assetDashboard">
   <div class="cardhead"><h2>우리 집 자산 대시보드</h2><span class="pill" id="dashboardMonth">이번 달</span></div>
