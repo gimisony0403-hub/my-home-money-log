@@ -278,20 +278,24 @@ $('saveFirebaseConfig').onclick=async()=>{try{const user=await ensureFirebase();
 $('createRoom').onclick=createSharedRoom;$('joinRoom').onclick=joinSharedRoom;
 $('memberName').onchange=e=>localStorage.setItem('preview_moneylog_member_name',e.target.value.trim());
 let cardAliases=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases')||'{}');
-function renderCardAliasRows(){
- const root=$('cardAliasRows');if(!root)return;
- const entries=Object.entries(cardAliases);
- root.innerHTML=entries.map(([alias,cards],i)=>'<div class="card-alias-row" style="display:grid;grid-template-columns:minmax(76px,.7fr) minmax(0,2fr) auto;gap:6px;align-items:center"><input data-alias-name="'+esc(alias)+'" class="card-alias-name" value="'+esc(alias)+'" placeholder="별칭 (예: 엄마)"><input class="card-alias-list" value="'+esc((cards||[]).join(', '))+'" placeholder="카드 이름 (쉼표로 구분)"><button type="button" class="danger remove-card-alias" data-index="'+i+'" aria-label="삭제">삭제</button></div>').join('');
- if(!entries.length)root.innerHTML='<div class="hint">등록된 별칭이 없어요. ‘별칭 추가’를 눌러 등록해 주세요.</div>';
- root.querySelectorAll('.remove-card-alias').forEach(b=>b.onclick=()=>{const rows=[...root.querySelectorAll('.card-alias-row')];const idx=Number(b.dataset.index);const alias=rows[idx]?.querySelector('.card-alias-name')?.value.trim();if(alias)delete cardAliases[alias];rows[idx]?.remove();saveCardAliasRows(false);renderCardAliasRows();});
-}
-function saveCardAliasRows(showMessage=true){
- const next={};document.querySelectorAll('#cardAliasRows .card-alias-row').forEach(row=>{
+function readCardAliasDraft(){
+ const next={};
+ document.querySelectorAll('#cardAliasRows .card-alias-row').forEach(row=>{
   const alias=row.querySelector('.card-alias-name').value.trim();
   const cards=row.querySelector('.card-alias-list').value.split(',').map(x=>x.trim()).filter(Boolean);
   if(alias&&cards.length)next[alias]=cards;
  });
- cardAliases=next;localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));
+ return next;
+}
+function renderCardAliasRows(){
+ const root=$('cardAliasRows');if(!root)return;
+ const entries=Object.entries(cardAliases);
+ root.innerHTML=entries.map(([alias,cards])=>'<div class="card-alias-row" style="display:grid;grid-template-columns:minmax(76px,.7fr) minmax(0,2fr) auto;gap:6px;align-items:center"><input class="card-alias-name" value="'+esc(alias)+'" placeholder="별칭 (예: 엄마)"><input class="card-alias-list" value="'+esc((cards||[]).join(', '))+'" placeholder="카드 이름 (쉼표로 구분)"><button type="button" class="danger remove-card-alias" aria-label="삭제">삭제</button></div>').join('');
+ if(!entries.length)root.innerHTML='<div class="hint">등록된 별칭이 없어요. ‘별칭 추가’를 눌러 등록해 주세요.</div>';
+}
+function saveCardAliasRows(showMessage=true){
+ cardAliases=readCardAliasDraft();
+ localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));
  if(showMessage)$('cardAliasStatus').textContent='카드 설정을 저장했어요.';
  updateDailyCardOptions($('dailyCard').value);
 }
@@ -303,7 +307,20 @@ function updateDailyCardOptions(selected=''){
  select.classList.remove('hidden');select.value=cards.includes(selected)?selected:'';
  if(!cards.length)select.innerHTML='<option value="">'+(alias?alias+' 별칭의 카드 미등록':'입력자 별칭을 먼저 입력해 주세요')+'</option>';
 }
-$('addCardAlias').onclick=()=>{cardAliases['']=[];const root=$('cardAliasRows');const row=document.createElement('div');row.className='card-alias-row';row.style.cssText='display:grid;grid-template-columns:minmax(76px,.7fr) minmax(0,2fr) auto;gap:6px;align-items:center';row.innerHTML='<input class="card-alias-name" placeholder="별칭 (예: 엄마)"><input class="card-alias-list" placeholder="카드 이름 (쉼표로 구분)"><button type="button" class="danger">삭제</button>';row.querySelector('button').onclick=()=>row.remove();root.querySelector('.hint')?.remove();root.append(row);row.querySelector('.card-alias-name').focus();};
+$('addCardAlias').onclick=()=>{
+ const root=$('cardAliasRows');
+ if(root.querySelector('.card-alias-row'))cardAliases=readCardAliasDraft();
+ root.querySelector('.hint')?.remove();
+ const row=document.createElement('div');row.className='card-alias-row';
+ row.style.cssText='display:grid;grid-template-columns:minmax(76px,.7fr) minmax(0,2fr) auto;gap:6px;align-items:center';
+ row.innerHTML='<input class="card-alias-name" placeholder="별칭 (예: 엄마)"><input class="card-alias-list" placeholder="카드 이름 (쉼표로 구분)"><button type="button" class="danger remove-card-alias" aria-label="삭제">삭제</button>';
+ root.append(row);row.querySelector('.card-alias-name').focus();
+};
+$('cardAliasRows').addEventListener('click',e=>{
+ const btn=e.target.closest('.remove-card-alias');if(!btn)return;
+ btn.closest('.card-alias-row').remove();
+ if(!$('cardAliasRows').querySelector('.card-alias-row'))$('cardAliasRows').innerHTML='<div class="hint">등록된 별칭이 없어요. ‘별칭 추가’를 눌러 등록해 주세요.</div>';
+});
 $('saveCardAliases').onclick=()=>saveCardAliasRows(true);
 $('dailyPayment').onchange=()=>updateDailyCardOptions();
 $('dailyAuthor').addEventListener('input',()=>updateDailyCardOptions());
