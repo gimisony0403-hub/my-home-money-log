@@ -135,7 +135,9 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
   <div id="dailyCalendar" class="daily-calendar"></div>
   <div class="notice">이 달력과 수입·지출 합계에는 직접 입력한 상세 거래만 반영됩니다. 기존 캡처 내역은 아래 참고용 목록에 그대로 보존됩니다.</div>
   <div class="cardhead" style="margin-top:16px"><h2 id="dailyDetailsTitle">선택한 날짜의 거래</h2><span class="pill" id="dailyDetailsTotal">0원</span></div><div id="dailyDetails" class="itemlist"></div>
-  <div class="cardhead" style="margin-top:16px"><h2 id="dailyFormTitle">거래 직접 입력</h2><span class="hint" id="selectedDateLabel"></span></div>
+ </section>
+ <section class="card" id="dailyEntryCard">
+  <div class="cardhead"><h2 id="dailyFormTitle">거래 직접 입력</h2><span class="hint" id="selectedDateLabel"></span></div>
   <div class="daily-form">
    <input id="dailyDate" type="date" aria-label="거래 날짜"><select id="dailyType"><option value="expense">지출</option><option value="income">수입</option></select>
    <input id="dailyAmount" type="text" inputmode="numeric" pattern="[0-9,]*" placeholder="금액 (예: 15000)"><input id="dailyName" placeholder="사용처 / 상세 내용">
