@@ -56,6 +56,10 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
 .nav-item{min-height:66px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;white-space:nowrap;background:#fff;color:#68758b;padding:12px 8px;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 12px #1720330b}
 .nav-item span{font-size:23px;line-height:1}.nav-item.active{background:var(--blue2);border:2px solid var(--blue);color:var(--blue);font-weight:800}
 .page-pane{min-height:55vh}.page-pane[hidden]{display:none!important}
+
+/* 메뉴는 화면 폭과 관계없이 항상 가로 3칸 */
+.top-nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:column!important;align-items:stretch!important;width:100%!important;}
+.top-nav .nav-item{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;white-space:nowrap!important;}
 </style>
 </head>
 <body><div style="background:#fff4d6;color:#765400;padding:10px 14px;text-align:center;font-size:12px;font-weight:700">테스트용 화면 · 기존 머니로그 데이터와 별도로 저장됩니다</div>
