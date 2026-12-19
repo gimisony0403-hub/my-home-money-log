@@ -66,7 +66,7 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
 .stamp-option .stamp-preview{width:48px;height:48px;border:3px double var(--stamp-border,#2874c7);border-radius:50%;background:var(--stamp-bg,#f3f8ff);display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.05;transform:rotate(-7deg);font-weight:900;color:var(--stamp-ink,#2165b2)}
 .stamp-option .stamp-icon{font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}.stamp-option .stamp-icon svg{width:22px;height:22px}.daily-day .no-spend-stamp .stamp-icon{display:flex;align-items:center;justify-content:center}.daily-day .no-spend-stamp .stamp-icon svg{width:18px;height:18px}
 .stamp-option .stamp-words{font-size:7px;letter-spacing:-.5px}.stamp-color-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.stamp-color-option{min-width:0;border:1px solid var(--line);border-radius:10px;background:#fff;padding:7px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--ink)}.stamp-color-option .swatch{width:25px;height:25px;border-radius:50%;background:var(--stamp-bg);border:3px double var(--stamp-border)}.stamp-color-option.active{border:2px solid var(--stamp-ink);background:var(--stamp-bg);font-weight:800}
-.daily-day{position:relative}.daily-day .daynum,.daily-day .dayexpense,.daily-day .dayincome{position:relative;z-index:2}.daily-day .no-spend-stamp{position:absolute;top:50%;left:50%;z-index:1;display:flex;align-items:center;justify-content:center;flex-direction:column;width:min(46px,calc(100% - 2px));height:auto;aspect-ratio:1/1;margin:0;padding:1px;border:2px double var(--stamp-border,#2874c7);border-radius:50%;background:var(--stamp-bg,#f3f8ff);color:var(--stamp-ink,#2165b2);font-size:8px;font-weight:900;line-height:1.0;letter-spacing:-.5px;text-align:center;transform:translate(-50%,-50%);white-space:normal;box-shadow:0 1px 2px #17203320;pointer-events:none;box-sizing:border-box}
+.daily-day{position:relative}.daily-day .daynum,.daily-day .dayexpense,.daily-day .dayincome{position:relative;z-index:2}.daily-day .no-spend-stamp{position:absolute;top:50%;left:50%;z-index:1;display:flex;align-items:center;justify-content:center;flex-direction:column;width:min(46px,calc(100% - 6px));height:auto;min-height:0;aspect-ratio:1 / 1;flex:0 0 auto;margin:0;padding:1px;border:2px double var(--stamp-border,#2874c7);border-radius:50%;background:var(--stamp-bg,#f3f8ff);color:var(--stamp-ink,#2165b2);font-size:8px;font-weight:900;line-height:1.0;letter-spacing:-.5px;text-align:center;transform:translate(-50%,-50%);white-space:normal;box-shadow:0 1px 2px #17203320;pointer-events:none;box-sizing:border-box}
 .daily-day .no-spend-stamp .stamp-icon{font-size:14px;line-height:1;margin-bottom:2px}
 .daily-day .no-spend-stamp .stamp-words{font-size:7.5px;line-height:1.0}
 @media(max-width:380px){.stamp-options{gap:5px}.stamp-option .stamp-preview{width:43px;height:43px}}
@@ -79,12 +79,12 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
 .page-pane{min-height:55vh}.page-pane[hidden]{display:none!important}
 
 /* 메뉴는 화면 폭과 관계없이 항상 가로 3칸 */
-.top-nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:column!important;align-items:stretch!important;width:100%!important;}
+.top-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-flow:column!important;align-items:stretch!important;width:100%!important;}
 .top-nav .nav-item{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;white-space:nowrap!important;}
 
 /* 무지출 도장은 날짜 칸 안쪽 여백을 확보해 잘리지 않는 작은 정원형으로 표시 */
 .daily-day{overflow:visible}
-.daily-day .no-spend-stamp{width:min(46px,calc(100% - 2px));max-width:calc(100% - 2px)}
+.daily-day .no-spend-stamp{width:min(46px,calc(100% - 6px));max-width:calc(100% - 6px)}
 </style>
 </head>
 <body><div style="background:#fff4d6;color:#765400;padding:10px 14px;text-align:center;font-size:12px;font-weight:700">테스트용 화면 · 기존 머니로그 데이터와 별도로 저장됩니다</div>
@@ -92,11 +92,27 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
 
 <main>
  <nav class="top-nav" aria-label="주요 메뉴">
+ <button class="nav-item" type="button" data-page="dashboard"><span>📊</span>대시보드</button>
  <button class="nav-item active" type="button" data-page="ledger"><span>📒</span>가계부</button>
  <button class="nav-item" type="button" data-page="capture"><span>📷</span>캡처</button>
  <button class="nav-item" type="button" data-page="settings"><span>⚙️</span>계정·공유</button>
 </nav>
- <div class="page-pane" id="page-ledger">
+ <div class="page-pane" id="page-dashboard"> <section class="card" id="assetDashboard">
+  <div class="cardhead"><h2>우리 집 자산 대시보드</h2><span class="pill" id="dashboardMonth">이번 달</span></div>
+  <div class="dash-tile total"><small>투자·저축 총자산</small><strong id="dashTotalAssets">0원</strong><div class="hint" style="color:#c4ccda;margin-top:5px">평가금액 + 예수금 + 적금 + 예금</div></div>
+  <div class="dashboard-grid" style="margin-top:9px">
+   <div class="dash-tile"><small>투자 평가금액</small><strong id="dashValuation">0원</strong></div>
+   <div class="dash-tile"><small>배당금 누계 (선택월까지)</small><strong id="dashDividend">0원</strong></div>
+   <div class="dash-tile"><small>증권계좌 예수금</small><strong id="dashCash">0원</strong></div>
+   <div class="dash-tile"><small>적금 잔액</small><strong id="dashSavings">0원</strong></div>
+   <div class="dash-tile"><small>예금 잔액</small><strong id="dashDeposit">0원</strong></div>
+   <div class="dash-tile"><small>이번 달 수입</small><strong id="dashIncome" style="color:var(--green)">0원</strong></div>
+   <div class="dash-tile"><small>이번 달 지출</small><strong id="dashExpense" style="color:var(--red)">0원</strong></div>
+   <div class="dash-tile"><small>이번 달 잔액</small><strong id="dashBalance">0원</strong></div>
+  </div>
+  <div class="hint" style="margin-top:10px">선택한 월에 기록한 자산 금액을 합산해요. 평가금액·잔액은 매월 같은 기준으로 기록하면 증감을 비교하기 좋아요.</div>
+ </section>
+
  <div class="monthbar"><input type="month" id="month"><span class="hint">월별 가계부</span></div>
  <section class="summary">
   <div class="tile in"><small>이번 달 수입</small><strong id="incomeTotal">0원</strong></div>
@@ -119,21 +135,6 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
    <input id="dailyAuthor" placeholder="입력자 (기본값 자동 적용)"><input id="dailyMemo" placeholder="메모 (선택)">
    <div class="actions wide"><button class="ghost hidden" id="cancelDailyEdit">수정 취소</button><button class="primary" id="saveDaily">거래 추가</button></div>
   </div>
- </section>
- <section class="card" id="assetDashboard">
-  <div class="cardhead"><h2>우리 집 자산 대시보드</h2><span class="pill" id="dashboardMonth">이번 달</span></div>
-  <div class="dash-tile total"><small>투자·저축 총자산</small><strong id="dashTotalAssets">0원</strong><div class="hint" style="color:#c4ccda;margin-top:5px">평가금액 + 예수금 + 적금 + 예금</div></div>
-  <div class="dashboard-grid" style="margin-top:9px">
-   <div class="dash-tile"><small>투자 평가금액</small><strong id="dashValuation">0원</strong></div>
-   <div class="dash-tile"><small>배당금 누계 (선택월까지)</small><strong id="dashDividend">0원</strong></div>
-   <div class="dash-tile"><small>증권계좌 예수금</small><strong id="dashCash">0원</strong></div>
-   <div class="dash-tile"><small>적금 잔액</small><strong id="dashSavings">0원</strong></div>
-   <div class="dash-tile"><small>예금 잔액</small><strong id="dashDeposit">0원</strong></div>
-   <div class="dash-tile"><small>이번 달 수입</small><strong id="dashIncome" style="color:var(--green)">0원</strong></div>
-   <div class="dash-tile"><small>이번 달 지출</small><strong id="dashExpense" style="color:var(--red)">0원</strong></div>
-   <div class="dash-tile"><small>이번 달 잔액</small><strong id="dashBalance">0원</strong></div>
-  </div>
-  <div class="hint" style="margin-top:10px">선택한 월에 기록한 자산 금액을 합산해요. 평가금액·잔액은 매월 같은 기준으로 기록하면 증감을 비교하기 좋아요.</div>
  </section>
  <section class="card">
   <div class="cardhead"><h2>투자·저축 내역</h2><span class="pill">직접 입력 / 캡처 인식</span></div>
