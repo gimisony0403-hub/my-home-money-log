@@ -249,7 +249,7 @@ function renderBreakdown(){
 }
 function addCurrent(){const m=getMonth();m[currentType].push({name:'새 항목',amount:0,category:currentType==='income'?'기타 수입':'기타',author:$('memberName').value.trim()||'미지정'});persist();render()}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{currentType=b.dataset.type;render()});
-$('month').onchange=render;$('showCats').onchange=renderBreakdown;$('addEntry').onclick=addCurrent;$('saveMonth').onclick=()=>{persist();alert('저장했어요!')};
+$('month').onchange=()=>{selectedDailyDate=($('month').value||monthNow)+'-01';$('dailyDate').value=selectedDailyDate;render()};$('showCats').onchange=renderBreakdown;$('addEntry').onclick=addCurrent;$('saveMonth').onclick=()=>{persist();alert('저장했어요!')};
 let selectedDailyDate=monthNow+'-01',editingDailyId=null,calendarMonth=monthNow;
 function dailyRows(){return getMonth().dailyTransactions.filter(t=>!t.deletedAt)}
 function renderDailyCalendar(){
@@ -273,7 +273,7 @@ function editDaily(id){const t=dailyRows().find(x=>x.id===id);if(!t)return;editi
 function deleteDaily(id){if(!confirm('이 거래를 삭제할까요?'))return;const t=dailyRows().find(x=>x.id===id);if(t){t.deletedAt=Date.now();t.updatedAt=t.deletedAt;persist();render()}}
 $('saveDaily').onclick=()=>{const date=$('dailyDate').value,amount=Number($('dailyAmount').value),name=$('dailyName').value.trim();if(!date||date.slice(0,7)!==$('month').value){alert('선택한 월의 날짜를 입력해 주세요.');return}if(!Number.isSafeInteger(amount)||amount<=0){alert('금액은 1원 이상의 정수로 입력해 주세요.');return}if(!name){alert('사용처 또는 상세 내용을 입력해 주세요.');return}
  const data={date,type:$('dailyType').value,amount,name,category:$('dailyCategory').value,paymentMethod:$('dailyPayment').value,author:$('dailyAuthor').value.trim()||$('memberName').value.trim()||'미지정',memo:$('dailyMemo').value.trim(),updatedAt:Date.now()};
- if(editingDailyId){const t=dailyRows().find(x=>x.id===editingDailyId);if(t)Object.assign(t,data)}else dailyRows().push({id:makeId(),...data,createdAt:Date.now()});
+ if(editingDailyId){const t=dailyRows().find(x=>x.id===editingDailyId);if(t)Object.assign(t,data)}else getMonth().dailyTransactions.push({id:makeId(),...data,createdAt:Date.now()});
  selectedDailyDate=date;persist();clearDailyForm();$('dailyDate').value=date;render()};
 $('cancelDailyEdit').onclick=()=>{clearDailyForm();$('dailyDate').value=selectedDailyDate};
 $('dailyDate').onchange=e=>{if(e.target.value){selectedDailyDate=e.target.value;renderDailyCalendar();renderDailyDetails()}};
