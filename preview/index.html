@@ -341,13 +341,13 @@ function normalizeCardAliasCards(value){
  let source=[];
  if(Array.isArray(value))source=value;
  else if(value&&typeof value==='object'){
-  source=Object.keys(value).filter(k=>/^\\d+$/.test(k)).sort((a,b)=>Number(a)-Number(b)).map(k=>value[k]);
+  source=Object.keys(value).filter(k=>/^\d+$/.test(k)).sort((a,b)=>Number(a)-Number(b)).map(k=>value[k]);
   if(!source.length)source=Object.values(value);
  }else if(value!==undefined&&value!==null)source=[value];
  return [...new Set(source.flatMap(item=>{
   if(item&&typeof item==='object')return Object.values(item).map(String);
-  return String(item??'').split(/[,，、;；\\r\\n]+/);
- }).flatMap(item=>String(item??'').split(/[,，、;；\\r\\n]+/)).map(x=>x.trim()).filter(Boolean))];
+  return String(item??'').split(/[,，、;；\r\n]+/);
+ }).flatMap(item=>String(item??'').split(/[,，、;；\r\n]+/)).map(x=>x.trim()).filter(Boolean))];
 }
 function readCardAliasDraft(){
  const rows=Array.from($('cardAliasRows').querySelectorAll('.card-alias-row'));
