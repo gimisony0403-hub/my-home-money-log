@@ -401,47 +401,70 @@ function backupCardAliases(){
   }
  }catch(e){console.warn('별칭 백업 실패',e)}
 }
-function restorePreviousCardAliases(){
+async function restorePreviousCardAliases(){
+ const status=$('cardAliasStatus');
+ const collect=(entry,source,index)=>{
+  const data=entry&&entry.data;
+  if(!data||typeof data!=='object'||Array.isArray(data))return null;
+  const clean={};
+  Object.entries(data).forEach(([name,cards])=>{
+   const alias=String(name||'').trim(),list=normalizeCardAliasCards(cards);
+   if(alias&&list.length)clean[alias]=list;
+  });
+  const aliasCount=Object.keys(clean).length;
+  const cardCount=Object.values(clean).reduce((sum,list)=>sum+list.length,0);
+  return aliasCount?{data:clean,source,index,aliasCount,cardCount,savedAt:entry.savedAt||''}:null;
+ };
  try{
-  const history=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases_history')||'[]');
-  if(!Array.isArray(history)||!history.length){$('cardAliasStatus').textContent='이 기기에 복구 기록이 없어요. 다른 기기의 백업은 이 기기에서 자동으로 읽을 수 없어요.';return false;}
-  // 가장 최근 백업만 복원하면, 이미 일부 별칭이 사라진 뒤의 불완전한 백업을 선택할 수 있다.
-  // 기록 전체를 검사해 별칭 수와 카드 수가 가장 많은 유효 백업을 복원 후보로 고른다.
-  const candidates=history.map((entry,index)=>{
-   const data=entry&&entry.data;
-   if(!data||typeof data!=='object'||Array.isArray(data))return null;
-   const clean={};
-   Object.entries(data).forEach(([name,cards])=>{
-    const alias=String(name||'').trim(),list=normalizeCardAliasCards(cards);
-    if(alias&&list.length)clean[alias]=list;
-   });
-   const aliasCount=Object.keys(clean).length;
-   const cardCount=Object.values(clean).reduce((sum,list)=>sum+list.length,0);
-   return aliasCount?{data:clean,index,aliasCount,cardCount,savedAt:entry.savedAt||''}:null;
-  }).filter(Boolean);
-  if(!candidates.length){$('cardAliasStatus').textContent='복구 기록은 있지만 복구할 수 있는 별칭 데이터가 없어요.';return false;}
-  candidates.sort((a,b)=>b.aliasCount-a.aliasCount||b.cardCount-a.cardCount||b.index-a.index);
+  let localHistory=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases_history')||'[]');
+  if(!Array.isArray(localHistory))localHistory=[];
+  const candidates=localHistory.map((entry,index)=>collect(entry,'이 기기',index)).filter(Boolean);
+  let remoteCount=0,remoteError='';
+  if(aliasRemoteRef){
+   try{
+    const snap=await aliasRemoteRef.parent.child('cardAliasesHistory').once('value');
+    const remoteHistory=snap.val()||{};
+    const entries=Array.isArray(remoteHistory)?remoteHistory:Object.values(remoteHistory);
+    remoteCount=entries.length;
+    entries.forEach((entry,index)=>{
+     const candidate=collect(entry,'공동 가계부',index);
+     if(candidate)candidates.push(candidate);
+    });
+   }catch(e){remoteError=e&&e.message?e.message:'공동 백업을 읽지 못했어요.';console.warn('공동 별칭 백업 조회 실패',e)}
+  }
+  const current=collect({data:cardAliases},'현재 저장',-1);
+  status.textContent='복구 기록 확인: 이 기기 '+candidates.filter(x=>x.source==='이 기기').length+'개 유효 기록'+(aliasRemoteRef?' · 공동 가계부 '+remoteCount+'개 기록':' · 공동 백업은 연결 후 확인 가능')+'.';
+  if(!candidates.length){
+   status.textContent+=' 복구 가능한 별칭 데이터가 없습니다.'+(remoteError?' '+remoteError:'');
+   return false;
+  }
+  candidates.sort((a,b)=>b.aliasCount-a.aliasCount||b.cardCount-a.cardCount||String(b.savedAt).localeCompare(String(a.savedAt))||b.index-a.index);
   const chosen=candidates[0];
+  const detail=chosen.source+' 백업 · 별칭 '+chosen.aliasCount+'개 · 카드 '+chosen.cardCount+'개'+(chosen.savedAt?' · '+chosen.savedAt:'');
+  if(!window.confirm('복구 후보를 찾았어요.\n'+detail+'\n\n현재 별칭 설정을 이 백업으로 바꿀까요?'))return false;
+  // 복구 전 현재 기기/공동 상태를 별도 이력에 보존해 되돌릴 수 있게 한다.
+  backupCardAliases();
+  if(aliasRemoteRef){
+   const before=await aliasRemoteRef.once('value');
+   if(before.exists()){
+    const oldData=before.val();
+    if(oldData&&typeof oldData==='object'&&!Array.isArray(oldData)){
+     await aliasRemoteRef.parent.child('cardAliasesHistory').push({savedAt:new Date().toISOString(),data:oldData,reason:'before-restore'});
+    }
+   }
+  }
   const restored=JSON.parse(JSON.stringify(chosen.data));
+  if(aliasRemoteRef)await aliasRemoteRef.set(restored);
   cardAliases=restored;
   localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(restored));
   renderCardAliasRows();
   renderDailyAuthorOptions('');
   updateDailyCardOptions($('dailyCard').value);
-  if(aliasRemoteRef){
-   aliasRemoteRef.set(restored).then(()=>{
-    $('cardAliasStatus').textContent='백업 '+(chosen.index+1)+'번 기록에서 별칭 '+chosen.aliasCount+'개·카드 '+chosen.cardCount+'개를 복구하고 공동 가계부에 저장했어요.';
-   }).catch(e=>{
-    $('cardAliasStatus').textContent='이 기기에는 별칭 '+chosen.aliasCount+'개를 복구했지만 공동 가계부 저장은 실패했어요.';
-    console.warn('별칭 복구 공유 실패',e);
-   });
-  }else{
-   $('cardAliasStatus').textContent='백업 '+(chosen.index+1)+'번 기록에서 별칭 '+chosen.aliasCount+'개·카드 '+chosen.cardCount+'개를 복구했어요. 다른 기기 공유는 공동 가계부 연결 후 가능해요.';
-  }
+  status.textContent=detail+'에서 복구 완료'+(aliasRemoteRef?' · 공동 가계부와 동기화했어요.':' · 이 기기에 복구했어요. 공동 공유는 연결 후 가능해요.');
   return true;
  }catch(e){
   console.warn('별칭 복구 실패',e);
-  $('cardAliasStatus').textContent='백업을 읽지 못했어요. 백업 데이터 형식을 확인해 주세요.';
+  status.textContent='복구 중 오류가 발생했어요: '+(e&&e.message?e.message:'백업 데이터 또는 공동 연결 상태를 확인해 주세요.');
   return false;
  }
 }
