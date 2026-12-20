@@ -284,9 +284,15 @@ function attachRoom(code){
  remoteRef=firebase.database().ref('rooms/'+code+'/data');
  remoteRef.on('value',snap=>{if(!snap.exists())return;isApplyingRemote=true;db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();render();isApplyingRemote=false;setSyncStatus('공동 가계부에 연결되어 있어요. 입력 내용이 자동으로 동기화됩니다.','공유 중');});
  aliasRemoteRef=firebase.database().ref('rooms/'+code+'/settings/cardAliases');
- aliasRemoteRef.once('value').then(snap=>{
+ aliasRemoteRef.once('value').then(async snap=>{
   const shared=snap.exists()?snap.val():{};
   const validShared=shared&&typeof shared==='object'&&!Array.isArray(shared)?shared:{};
+  // 덮어쓰기 전에 이 기기의 기존 별칭을 먼저 백업한다.
+  backupCardAliases();
+  // 최초 연결 시 기존 공동 별칭도 별도 이력에 보존한다.
+  if(snap.exists()&&Object.keys(validShared).length){
+   await aliasRemoteRef.parent.child('cardAliasesHistory').push({savedAt:new Date().toISOString(),data:validShared,reason:'before-room-merge'});
+  }
   const merged={...validShared};
   // 첫 연결 시에는 이 기기에 남아 있는 별칭/카드도 합쳐서 서버의 일부 데이터가 다른 기기 데이터를 지우지 못하게 한다.
   Object.entries(cardAliases||{}).forEach(([name,cards])=>{
@@ -296,7 +302,6 @@ function attachRoom(code){
   });
   cardAliases=merged;
   localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(cardAliases));
-  backupCardAliases();
   // 원격 별칭을 처음 불러온 직후 설정 행, 입력자 목록, 카드 선택 목록까지 즉시 다시 그린다.
   renderCardAliasRows();
   updateDailyCardOptions($('dailyCard').value);
