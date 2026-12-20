@@ -302,24 +302,24 @@ function attachRoom(code){
   updateDailyCardOptions($('dailyCard').value);
   return aliasRemoteRef.set(cardAliases);
  }).then(()=>{
+  // 최초 병합 이후에는 Firebase 스냅샷을 기준으로 동기화한다.
+  // 매번 로컬 데이터를 합치면 삭제한 별칭이 되살아나거나 오래된 기기 값이 최신 값을 덮는다.
   aliasRemoteRef.on('value',snap=>{
    if(!snap.exists())return;
    const shared=snap.val();
-   if(shared&&typeof shared==='object'&&!Array.isArray(shared)){
-    // 원격 스냅샷이 다른 기기의 오래된/부분 데이터여도 현재 기기 별칭을 덮어쓰지 않고 합친다.
-    const merged={...shared};
-    Object.entries(cardAliases||{}).forEach(([name,cards])=>{
-     merged[name]=[...new Set([...normalizeCardAliasCards(merged[name]),...normalizeCardAliasCards(cards)])];
-    });
-    const next=JSON.stringify(merged);
-    if(next!==JSON.stringify(cardAliases)){
-     backupCardAliases();
-     cardAliases=merged;
-     localStorage.setItem('preview_moneylog_card_aliases',next);
-     renderCardAliasRows();
-     updateDailyCardOptions($('dailyCard').value);
-    }
-    if(JSON.stringify(shared)!==next)aliasRemoteRef.set(merged).catch(e=>console.warn('별칭 병합 동기화 실패',e));
+   if(!shared||typeof shared!=='object'||Array.isArray(shared))return;
+   const normalized={};
+   Object.entries(shared).forEach(([name,cards])=>{
+    const alias=String(name||'').trim(),list=normalizeCardAliasCards(cards);
+    if(alias&&list.length)normalized[alias]=list;
+   });
+   const next=JSON.stringify(normalized);
+   if(next!==JSON.stringify(cardAliases)){
+    backupCardAliases();
+    cardAliases=normalized;
+    localStorage.setItem('preview_moneylog_card_aliases',next);
+    renderCardAliasRows();
+    updateDailyCardOptions($('dailyCard').value);
    }
   });
  }).catch(e=>{console.warn('공유 별칭 동기화 실패',e);$('cardAliasStatus').textContent='카드 별칭 동기화에 실패했어요. Firebase 권한을 확인해 주세요.';});
@@ -453,7 +453,24 @@ function saveCardAliasRows(showMessage=true){
  cardAliases=next;
  localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(next));
  renderCardAliasRows();
- if(aliasRemoteRef)aliasRemoteRef.set(next).then(()=>{if(showMessage)$('cardAliasStatus').textContent='별칭 '+Object.keys(next).length+'개를 저장했고 휴대폰·태블릿에 공유했어요.';}).catch(e=>{$('cardAliasStatus').textContent='기기에는 저장했지만 공동 가계부 공유는 실패했어요. 연결 상태를 확인해 주세요.';console.warn(e);});
+ if(aliasRemoteRef){
+  (async()=>{
+   try{
+    const previous=await aliasRemoteRef.once('value');
+    if(previous.exists()){
+     const oldData=previous.val();
+     if(oldData&&typeof oldData==='object'&&!Array.isArray(oldData)){
+      await aliasRemoteRef.parent.child('cardAliasesHistory').push({savedAt:new Date().toISOString(),data:oldData});
+     }
+    }
+    await aliasRemoteRef.set(next);
+    if(showMessage)$('cardAliasStatus').textContent='별칭 '+Object.keys(next).length+'개를 저장했고 공동 가계부에 공유했어요. 이전 서버 데이터도 복구 이력에 보존했어요.';
+   }catch(e){
+    $('cardAliasStatus').textContent='이 기기에는 저장했지만 공동 가계부 공유는 실패했어요.';
+    console.warn('공유 별칭 저장 실패',e);
+   }
+  })();
+ }
  else if(showMessage)$('cardAliasStatus').textContent='별칭 '+Object.keys(next).length+'개를 저장했어요. 기기 간 공유는 공동 가계부 연결 후 가능해요.';
  updateDailyCardOptions($('dailyCard').value);
  return true;
