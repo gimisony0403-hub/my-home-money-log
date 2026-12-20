@@ -432,35 +432,55 @@ async function restorePreviousCardAliases(){
     });
    }catch(e){remoteError=e&&e.message?e.message:'공동 백업을 읽지 못했어요.';console.warn('공동 별칭 백업 조회 실패',e)}
   }
-  const current=collect({data:cardAliases},'현재 저장',-1);
-  status.textContent='복구 기록 확인: 이 기기 '+candidates.filter(x=>x.source==='이 기기').length+'개 유효 기록'+(aliasRemoteRef?' · 공동 가계부 '+remoteCount+'개 기록':' · 공동 백업은 연결 후 확인 가능')+'.';
+  const merged={};
+  Object.entries(cardAliases||{}).forEach(([name,cards])=>{
+   const alias=String(name||'').trim(),list=normalizeCardAliasCards(cards);
+   if(alias&&list.length)merged[alias]=[...list];
+  });
+  const beforeAliases=Object.keys(merged).length;
+  const beforeCards=Object.values(merged).reduce((sum,list)=>sum+list.length,0);
   if(!candidates.length){
-   status.textContent+=' 복구 가능한 별칭 데이터가 없습니다.'+(remoteError?' '+remoteError:'');
+   status.textContent='복구 기록 확인: 이 기기 '+localHistory.length+'개 기록'+(aliasRemoteRef?' · 공동 가계부 '+remoteCount+'개 기록':' · 공동 백업은 연결 후 확인 가능')+'. 추가할 수 있는 백업 별칭이 없습니다.'+(remoteError?' '+remoteError:'');
    return false;
   }
-  candidates.sort((a,b)=>b.aliasCount-a.aliasCount||b.cardCount-a.cardCount||String(b.savedAt).localeCompare(String(a.savedAt))||b.index-a.index);
-  const chosen=candidates[0];
-  const detail=chosen.source+' 백업 · 별칭 '+chosen.aliasCount+'개 · 카드 '+chosen.cardCount+'개'+(chosen.savedAt?' · '+chosen.savedAt:'');
-  if(!window.confirm('복구 후보를 찾았어요.\n'+detail+'\n\n현재 별칭 설정을 이 백업으로 바꿀까요?'))return false;
-  // 복구 전 현재 기기/공동 상태를 별도 이력에 보존해 되돌릴 수 있게 한다.
+  // 오래된 백업부터 합쳐 현재 설정을 보존하고, 백업에만 있는 별칭/카드만 추가한다.
+  candidates.sort((a,b)=>String(a.savedAt).localeCompare(String(b.savedAt))||a.index-b.index);
+  let addedAliases=0,addedCards=0;
+  candidates.forEach(candidate=>{
+   Object.entries(candidate.data).forEach(([name,cards])=>{
+    if(!merged[name]){merged[name]=[];addedAliases++;}
+    const known=new Set(merged[name].map(card=>String(card).trim().toLocaleLowerCase()));
+    normalizeCardAliasCards(cards).forEach(card=>{
+     const key=String(card).trim().toLocaleLowerCase();
+     if(key&&!known.has(key)){merged[name].push(card);known.add(key);addedCards++;}
+    });
+   });
+  });
+  const afterAliases=Object.keys(merged).length;
+  const afterCards=Object.values(merged).reduce((sum,list)=>sum+list.length,0);
+  if(!addedAliases&&!addedCards){
+   status.textContent='백업 '+candidates.length+'개를 확인했지만 현재 별칭에 추가할 새 항목은 없어요. 기존 설정은 변경하지 않았어요.'+(remoteError?' '+remoteError:'');
+   return false;
+  }
+  const detail='새 별칭 '+addedAliases+'개 · 새 카드 '+addedCards+'개 추가 (별칭 '+beforeAliases+'→'+afterAliases+'개, 카드 '+beforeCards+'→'+afterCards+'개)';
+  if(!window.confirm('백업 기록을 현재 별칭에 합칩니다.\n'+detail+'\n\n현재 등록된 별칭과 카드는 유지됩니다. 계속할까요?'))return false;
   backupCardAliases();
   if(aliasRemoteRef){
    const before=await aliasRemoteRef.once('value');
    if(before.exists()){
     const oldData=before.val();
     if(oldData&&typeof oldData==='object'&&!Array.isArray(oldData)){
-     await aliasRemoteRef.parent.child('cardAliasesHistory').push({savedAt:new Date().toISOString(),data:oldData,reason:'before-restore'});
+     await aliasRemoteRef.parent.child('cardAliasesHistory').push({savedAt:new Date().toISOString(),data:oldData,reason:'before-merge-restore'});
     }
    }
+   await aliasRemoteRef.set(merged);
   }
-  const restored=JSON.parse(JSON.stringify(chosen.data));
-  if(aliasRemoteRef)await aliasRemoteRef.set(restored);
-  cardAliases=restored;
-  localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(restored));
+  cardAliases=merged;
+  localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(merged));
   renderCardAliasRows();
   renderDailyAuthorOptions('');
   updateDailyCardOptions($('dailyCard').value);
-  status.textContent=detail+'에서 복구 완료'+(aliasRemoteRef?' · 공동 가계부와 동기화했어요.':' · 이 기기에 복구했어요. 공동 공유는 연결 후 가능해요.');
+  status.textContent=detail+' · 현재 설정을 보존하며 복구했어요.'+(aliasRemoteRef?' 공동 가계부와 동기화했어요.':' 공동 공유는 연결 후 가능해요.');
   return true;
  }catch(e){
   console.warn('별칭 복구 실패',e);
