@@ -504,23 +504,48 @@ async function checkCardAliasStatus(){
   const entries=Object.entries(value).filter(([name])=>String(name||'').trim());
   return {users:entries.filter(([,cards])=>normalizeCardAliasCards(cards).length).length,cards:entries.reduce((sum,[,cards])=>sum+normalizeCardAliasCards(cards).length,0)};
  };
+ const inspectHistory=value=>{
+  const entries=Array.isArray(value)?value:(value&&typeof value==='object'?Object.values(value):[]);
+  const merged={};
+  let validRecords=0;
+  entries.forEach(entry=>{
+   const data=entry&&entry.data;
+   if(!data||typeof data!=='object'||Array.isArray(data))return;
+   let valid=false;
+   Object.entries(data).forEach(([name,cards])=>{
+    const alias=String(name||'').trim(),list=normalizeCardAliasCards(cards);
+    if(!alias||!list.length)return;
+    valid=true;
+    if(!merged[alias])merged[alias]=[];
+    const known=new Set(merged[alias].map(x=>String(x).trim().toLocaleLowerCase()));
+    list.forEach(card=>{const key=String(card).trim().toLocaleLowerCase();if(key&&!known.has(key)){merged[alias].push(card);known.add(key);}});
+   });
+   if(valid)validRecords++;
+  });
+  return {records:entries.length,validRecords,...countAliases(merged)};
+ };
  try{
-  let localValue={},localError='';
+  let localValue={},localError='',localHistory=[];
   try{localValue=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases')||'{}')}catch(e){localError='기기 저장값 JSON 오류'}
+  try{localHistory=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases_history')||'[]');if(!Array.isArray(localHistory))localHistory=[]}catch(e){localError+=(localError?' · ':'')+'기기 백업 기록 JSON 오류'}
   const memoryCount=countAliases(cardAliases);
   const localCount=countAliases(localValue);
+  const localBackup=inspectHistory(localHistory);
   const rowCount=$('cardAliasRows').querySelectorAll('.card-alias-row').length;
-  let remoteText='Firebase 미연결';
+  let remoteText='Firebase 미연결',remoteBackupText='공동 백업 미확인';
   if(aliasRemoteRef){
    try{
     const snap=await aliasRemoteRef.once('value');
     const remoteValue=snap.exists()?snap.val():{};
     const remoteCount=countAliases(remoteValue);
     const remoteType=Array.isArray(remoteValue)?'배열':(remoteValue&&typeof remoteValue==='object'?'객체':typeof remoteValue);
-    remoteText='Firebase '+remoteCount+'개 ('+remoteType+')';
-   }catch(e){remoteText='Firebase 읽기 실패: '+(e&&e.message?e.message:'오류')}
+    remoteText='Firebase '+remoteCount.users+'명·카드 '+remoteCount.cards+'개 ('+remoteType+')';
+    const historySnap=await aliasRemoteRef.parent.child('cardAliasesHistory').once('value');
+    const remoteBackup=inspectHistory(historySnap.val()||{});
+    remoteBackupText='공동 백업 '+remoteBackup.records+'개 기록·복구 후보 '+remoteBackup.users+'명·카드 '+remoteBackup.cards+'개';
+   }catch(e){remoteText='Firebase 읽기 실패: '+(e&&e.message?e.message:'오류');remoteBackupText='공동 백업 읽기 실패'}
   }
-  status.textContent='읽기 전용 점검 결과 · 화면 '+rowCount+'명 / 메모리 '+memoryCount.users+'명·카드 '+memoryCount.cards+'개 / 기기 저장 '+localCount.users+'명·카드 '+localCount.cards+'개 / '+remoteText+(localError?' / '+localError:'')+' · 데이터는 변경하지 않았어요.';
+  status.textContent='읽기 전용 점검 결과 · 화면 '+rowCount+'명 / 메모리 '+memoryCount.users+'명·카드 '+memoryCount.cards+'개 / 기기 저장 '+localCount.users+'명·카드 '+localCount.cards+'개 / 기기 백업 '+localBackup.records+'개 기록·복구 후보 '+localBackup.users+'명·카드 '+localBackup.cards+'개 / '+remoteText+' / '+remoteBackupText+(localError?' / '+localError:'')+' · 데이터는 변경하지 않았어요.';
  }catch(e){
   status.textContent='점검 오류: '+(e&&e.message?e.message:'알 수 없는 오류')+' · 데이터는 변경하지 않았어요.';
  }finally{
