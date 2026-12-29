@@ -359,8 +359,12 @@ function normalizeCardAliasCards(value){
   return String(item??'').split(/[,，、;；\r\n]+/);
  }).flatMap(item=>String(item??'').split(/[,，、;；\r\n]+/)).map(x=>x.trim()).filter(Boolean))];
 }
+const explicitlyRemovedCardAliases=new Set();
 function readCardAliasDraft(){
  const rows=Array.from($('cardAliasRows').querySelectorAll('.card-alias-row'));
+ const representedOriginals=new Set(rows.map(row=>row.dataset.originalAlias).filter(Boolean));
+ const missingExisting=Object.keys(cardAliases||{}).filter(name=>!representedOriginals.has(name)&&!explicitlyRemovedCardAliases.has(name));
+ if(missingExisting.length)return {error:'기존 별칭 입력 행이 화면에서 누락되어 저장을 중단했어요. 기존 데이터는 유지돼요.'};
  const next={};
  const seen=new Set();
  if(!rows.length&&Object.keys(cardAliases||{}).length)return {error:'별칭 입력 행이 비어 있어 저장을 중단했어요. 기존 별칭은 그대로 유지돼요.'};
@@ -562,6 +566,7 @@ async function saveCardAliasRows(showMessage=true){
  aliasSaveInFlight=true;
  cardAliases=next;
  localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(next));
+ explicitlyRemovedCardAliases.clear();
  renderCardAliasRows();
  updateDailyCardOptions($('dailyCard').value);
  try{
@@ -613,6 +618,7 @@ $('addCardAlias').onclick=()=>{
 $('cardAliasRows').addEventListener('click',e=>{
  const btn=e.target.closest('.remove-card-alias');if(!btn)return;
  const row=btn.closest('.card-alias-row');
+ if(row?.dataset.originalAlias)explicitlyRemovedCardAliases.add(row.dataset.originalAlias);
  row.remove();
  const remaining=Array.from($('cardAliasRows').querySelectorAll('.card-alias-row'));
  if(!remaining.length)$('cardAliasRows').innerHTML='<div class="hint">등록된 별칭이 없어요. ‘별칭 추가’를 눌러 등록해 주세요.</div>';
