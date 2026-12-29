@@ -241,7 +241,7 @@ const mapRules=[
 ];
 let db=JSON.parse(localStorage.getItem('preview_moneylog_v2')||'{}');
 let currentType='expense', pending=[];
-let firebaseApp=null, firebaseUser=null, remoteRef=null, aliasRemoteRef=null, settingsRemoteRef=null, isApplyingRemote=false, isApplyingSharedSettings=false;
+let firebaseApp=null, firebaseUser=null, remoteRef=null, aliasRemoteRef=null, settingsRemoteRef=null, isApplyingRemote=false, isApplyingSharedSettings=false, aliasSaveInFlight=false;
 let savedRoom=localStorage.getItem('preview_moneylog_room_code')||'';
 $('memberName').value=localStorage.getItem('preview_moneylog_member_name')||'';
 $('firebaseConfig').value=localStorage.getItem('preview_moneylog_firebase_config')||'';
@@ -311,6 +311,8 @@ function attachRoom(code){
   // 매번 로컬 데이터를 합치면 삭제한 별칭이 되살아나거나 오래된 기기 값이 최신 값을 덮는다.
   aliasRemoteRef.on('value',snap=>{
    if(!snap.exists())return;
+   // 별칭 저장 요청이 진행 중일 때 이전 서버 스냅샷이 입력 중인 새 목록을 덮지 않도록 한다.
+   if(aliasSaveInFlight)return;
    const shared=snap.val();
    if(!shared||typeof shared!=='object'||Array.isArray(shared))return;
    const normalized={};
@@ -493,35 +495,43 @@ async function restorePreviousCardAliases(){
   return false;
  }
 }
-function saveCardAliasRows(showMessage=true){
+async function saveCardAliasRows(showMessage=true){
+ if(aliasSaveInFlight){$('cardAliasStatus').textContent='별칭 저장이 진행 중이에요. 잠시만 기다려 주세요.';return false;}
  const result=readCardAliasDraft();
  if(result.error){$('cardAliasStatus').textContent=result.error;return false;}
- backupCardAliases();
  const next={...result.data};
+ backupCardAliases();
+ // 저장 중에는 Firebase의 이전 value 이벤트가 새 입력 목록을 덮어쓰지 못하게 잠근다.
+ aliasSaveInFlight=true;
  cardAliases=next;
  localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(next));
  renderCardAliasRows();
- if(aliasRemoteRef){
-  (async()=>{
-   try{
-    const previous=await aliasRemoteRef.once('value');
-    if(previous.exists()){
-     const oldData=previous.val();
-     if(oldData&&typeof oldData==='object'&&!Array.isArray(oldData)){
-      await aliasRemoteRef.parent.child('cardAliasesHistory').push({savedAt:new Date().toISOString(),data:oldData});
-     }
-    }
-    await aliasRemoteRef.set(next);
-    if(showMessage)$('cardAliasStatus').textContent='별칭 '+Object.keys(next).length+'개를 저장했고 공동 가계부에 공유했어요. 이전 서버 데이터도 복구 이력에 보존했어요.';
-   }catch(e){
-    $('cardAliasStatus').textContent='이 기기에는 저장했지만 공동 가계부 공유는 실패했어요.';
-    console.warn('공유 별칭 저장 실패',e);
-   }
-  })();
- }
- else if(showMessage)$('cardAliasStatus').textContent='별칭 '+Object.keys(next).length+'개를 저장했어요. 기기 간 공유는 공동 가계부 연결 후 가능해요.';
  updateDailyCardOptions($('dailyCard').value);
- return true;
+ try{
+  if(aliasRemoteRef){
+   const previous=await aliasRemoteRef.once('value');
+   if(previous.exists()){
+    const oldData=previous.val();
+    if(oldData&&typeof oldData==='object'&&!Array.isArray(oldData)){
+     await aliasRemoteRef.parent.child('cardAliasesHistory').push({savedAt:new Date().toISOString(),data:oldData});
+    }
+   }
+   await aliasRemoteRef.set(next);
+   if(showMessage)$('cardAliasStatus').textContent='별칭 '+Object.keys(next).length+'개를 저장했고 공동 가계부에 공유했어요.';
+  }else if(showMessage){
+   $('cardAliasStatus').textContent='별칭 '+Object.keys(next).length+'개를 이 기기에 저장했어요. 공동 가계부 연결 시 기기 간 공유가 가능해요.';
+  }
+  return true;
+ }catch(e){
+  console.warn('공유 별칭 저장 실패',e);
+  if(showMessage)$('cardAliasStatus').textContent='별칭 '+Object.keys(next).length+'개는 이 기기에 저장했지만 공동 가계부 공유는 실패했어요. 연결 상태를 확인해야 해요.';
+  return false;
+ }finally{
+  aliasSaveInFlight=false;
+  renderCardAliasRows();
+  renderDailyAuthorOptions($('dailyAuthor').value||'');
+  updateDailyCardOptions($('dailyCard').value);
+ }
 }
 function updateDailyCardOptions(selected=''){
  const select=$('dailyCard'),payment=$('dailyPayment').value,alias=$('dailyAuthor').value.trim();
