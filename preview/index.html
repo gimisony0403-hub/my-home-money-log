@@ -193,7 +193,7 @@ footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
   <div class="cardhead"><h2>별칭별 신용카드 설정</h2></div>
   <div class="hint">입력자 별칭마다 사용하는 신용카드를 등록해 주세요. 거래 입력에서 신용카드를 선택하면 해당 별칭의 카드만 표시돼요. 카드 이름은 쉼표로 구분해 입력할 수 있어요.</div>
   <div id="cardAliasRows" style="display:grid;gap:8px;margin-top:10px"></div>
-  <div class="actions" style="margin-top:10px"><button class="ghost" id="addCardAlias" type="button">별칭 추가</button><button class="primary" id="saveCardAliases" type="button">카드 설정 저장</button><button class="ghost" id="restoreCardAliases" type="button">이전 별칭 복구</button></div>
+  <div class="actions" style="margin-top:10px"><button class="ghost" id="addCardAlias" type="button">별칭 추가</button><button class="primary" id="saveCardAliases" type="button">카드 설정 저장</button><button class="ghost" id="restoreCardAliases" type="button">이전 별칭 복구</button><button class="ghost" id="checkCardAliases" type="button">별칭 상태 점검</button></div>
   <div class="hint" id="cardAliasStatus" style="margin-top:7px">예: 엄마 → 국민카드, 현대카드 / 아빠 → 삼성카드</div>
   <div style="margin:18px 0;border-top:1px solid var(--line)"></div>
   <div class="cardhead"><h2>부부 공동 가계부 연결</h2><span class="pill" id="syncBadge">연결 전</span></div>
@@ -495,6 +495,37 @@ async function restorePreviousCardAliases(){
   return false;
  }
 }
+async function checkCardAliasStatus(){
+ const button=$('checkCardAliases'),status=$('cardAliasStatus');
+ if(button.disabled)return;
+ button.disabled=true;button.textContent='점검 중…';
+ const countAliases=value=>{
+  if(!value||typeof value!=='object'||Array.isArray(value))return 0;
+  return Object.entries(value).filter(([name,cards])=>String(name||'').trim()&&normalizeCardAliasCards(cards).length).length;
+ };
+ try{
+  let localValue={},localError='';
+  try{localValue=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases')||'{}')}catch(e){localError='기기 저장값 JSON 오류'}
+  const memoryCount=countAliases(cardAliases);
+  const localCount=countAliases(localValue);
+  const rowCount=$('cardAliasRows').querySelectorAll('.card-alias-row').length;
+  let remoteText='Firebase 미연결';
+  if(aliasRemoteRef){
+   try{
+    const snap=await aliasRemoteRef.once('value');
+    const remoteValue=snap.exists()?snap.val():{};
+    const remoteCount=countAliases(remoteValue);
+    const remoteType=Array.isArray(remoteValue)?'배열':(remoteValue&&typeof remoteValue==='object'?'객체':typeof remoteValue);
+    remoteText='Firebase '+remoteCount+'개 ('+remoteType+')';
+   }catch(e){remoteText='Firebase 읽기 실패: '+(e&&e.message?e.message:'오류')}
+  }
+  status.textContent='읽기 전용 점검 결과 · 화면 행 '+rowCount+'개 / 메모리 '+memoryCount+'개 / 기기 저장 '+localCount+'개 / '+remoteText+(localError?' / '+localError:'')+' · 데이터는 변경하지 않았어요.';
+ }catch(e){
+  status.textContent='점검 오류: '+(e&&e.message?e.message:'알 수 없는 오류')+' · 데이터는 변경하지 않았어요.';
+ }finally{
+  button.disabled=false;button.textContent='별칭 상태 점검';
+ }
+}
 async function saveCardAliasRows(showMessage=true){
  if(aliasSaveInFlight){$('cardAliasStatus').textContent='별칭 저장이 진행 중이에요. 잠시만 기다려 주세요.';return false;}
  const result=readCardAliasDraft();
@@ -563,6 +594,7 @@ $('cardAliasRows').addEventListener('click',e=>{
 });
 $('saveCardAliases').onclick=()=>saveCardAliasRows(true);
 $('restoreCardAliases').onclick=restorePreviousCardAliases;
+$('checkCardAliases').onclick=checkCardAliasStatus;
 $('dailyPayment').onchange=()=>updateDailyCardOptions();
 $('dailyAuthor').addEventListener('change',()=>updateDailyCardOptions());
 $('memberName').addEventListener('input',()=>{if(!$('dailyAuthor').value.trim())updateDailyCardOptions();});
