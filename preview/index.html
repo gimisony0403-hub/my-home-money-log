@@ -560,12 +560,35 @@ async function saveCardAliasRows(showMessage=true){
  if(aliasSaveInFlight){$('cardAliasStatus').textContent='별칭 저장이 진행 중이에요. 잠시만 기다려 주세요.';return false;}
  const result=readCardAliasDraft();
  if(result.error){$('cardAliasStatus').textContent=result.error;return false;}
- const next={...result.data};
+ // 저장 직전 독립된 객체로 복사해 화면 재렌더링이나 비동기 작업의 영향을 차단한다.
+ const next={};
+ Object.entries(result.data).forEach(([name,cards])=>{
+  const alias=String(name||'').trim();
+  const list=normalizeCardAliasCards(cards);
+  if(alias&&list.length)next[alias]=list.slice();
+ });
+ const names=Object.keys(next);
+ if(!names.length){$('cardAliasStatus').textContent='저장할 별칭이 없어요. 기존 설정을 유지했어요.';return false;}
+ const serialized=JSON.stringify(next);
+ const previousLocal=localStorage.getItem('preview_moneylog_card_aliases');
+ try{
+  // localStorage 왕복 검증을 통과하기 전에는 화면 메모리와 원격 데이터를 변경하지 않는다.
+  localStorage.setItem('preview_moneylog_card_aliases',serialized);
+  const verified=JSON.parse(localStorage.getItem('preview_moneylog_card_aliases')||'{}');
+  const verifiedNames=Object.keys(verified||{});
+  const valid=verifiedNames.length===names.length&&names.every(name=>
+   Object.prototype.hasOwnProperty.call(verified,name)&&
+   JSON.stringify(normalizeCardAliasCards(verified[name]))===JSON.stringify(next[name])
+  );
+  if(!valid)throw new Error('저장 후 다시 읽은 별칭 개수가 일치하지 않아요.');
+ }catch(e){
+  try{if(previousLocal===null)localStorage.removeItem('preview_moneylog_card_aliases');else localStorage.setItem('preview_moneylog_card_aliases',previousLocal);}catch(rollbackError){}
+  $('cardAliasStatus').textContent='기기 저장 검증에 실패했어요. 기존 설정은 유지했어요. '+(e.message||'');
+  return false;
+ }
  backupCardAliases();
- // 저장 중에는 Firebase의 이전 value 이벤트가 새 입력 목록을 덮어쓰지 못하게 잠근다.
  aliasSaveInFlight=true;
- cardAliases=next;
- localStorage.setItem('preview_moneylog_card_aliases',JSON.stringify(next));
+ cardAliases=JSON.parse(serialized);
  explicitlyRemovedCardAliases.clear();
  renderCardAliasRows();
  updateDailyCardOptions($('dailyCard').value);
@@ -579,14 +602,14 @@ async function saveCardAliasRows(showMessage=true){
     }
    }
    await aliasRemoteRef.set(next);
-   if(showMessage)$('cardAliasStatus').textContent='별칭 '+Object.keys(next).length+'개를 저장했고 공동 가계부에 공유했어요.';
+   if(showMessage)$('cardAliasStatus').textContent='별칭 '+names.length+'개를 저장·재확인했고 공동 가계부에 공유했어요.';
   }else if(showMessage){
-   $('cardAliasStatus').textContent='별칭 '+Object.keys(next).length+'개를 이 기기에 저장했어요. 공동 가계부 연결 시 기기 간 공유가 가능해요.';
+   $('cardAliasStatus').textContent='별칭 '+names.length+'개를 기기에 저장하고 다시 읽어 확인했어요. 공동 가계부 연결 시 기기 간 공유가 가능해요.';
   }
   return true;
  }catch(e){
   console.warn('공유 별칭 저장 실패',e);
-  if(showMessage)$('cardAliasStatus').textContent='별칭 '+Object.keys(next).length+'개는 이 기기에 저장했지만 공동 가계부 공유는 실패했어요. 연결 상태를 확인해야 해요.';
+  if(showMessage)$('cardAliasStatus').textContent='별칭 '+names.length+'개는 이 기기에 저장·확인했지만 공동 공유는 실패했어요. 연결 상태를 확인해야 해요.';
   return false;
  }finally{
   aliasSaveInFlight=false;
