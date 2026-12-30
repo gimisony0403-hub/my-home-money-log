@@ -609,7 +609,21 @@ async function saveCardAliasRows(showMessage=true){
     }
    }
    await aliasRemoteRef.set(next);
-   if(showMessage)$('cardAliasStatus').textContent='별칭 '+names.length+'개를 저장·재확인했고 공동 가계부에 공유했어요.';
+   // set() 완료만으로 저장을 확정하지 않고 서버에서 다시 읽어 별칭 전체가 일치하는지 검증한다.
+   const confirmedSnap=await aliasRemoteRef.once('value');
+   const confirmedRaw=confirmedSnap.val();
+   const confirmed={};
+   if(confirmedRaw&&typeof confirmedRaw==='object'&&!Array.isArray(confirmedRaw)){
+    Object.entries(confirmedRaw).forEach(([name,cards])=>{
+     const alias=String(name||'').trim(),list=normalizeCardAliasCards(cards);
+     if(alias&&list.length)confirmed[alias]=list;
+    });
+   }
+   const sortAliases=value=>Object.fromEntries(Object.keys(value).sort().map(key=>[key,normalizeCardAliasCards(value[key])]));
+   if(JSON.stringify(sortAliases(confirmed))!==JSON.stringify(sortAliases(next))){
+    throw new Error('Firebase 재확인 결과가 입력한 별칭 목록과 달라요. 화면을 유지하고 다시 덮어쓰지 않았어요.');
+   }
+   if(showMessage)$('cardAliasStatus').textContent='별칭 '+names.length+'개를 기기와 Firebase에서 모두 재확인했어요.';
   }else if(showMessage){
    $('cardAliasStatus').textContent='별칭 '+names.length+'개를 기기에 저장하고 다시 읽어 확인했어요. 공동 가계부 연결 시 기기 간 공유가 가능해요.';
   }
