@@ -241,7 +241,7 @@ const mapRules=[
 ];
 let db=JSON.parse(localStorage.getItem('preview_moneylog_v2')||'{}');
 let currentType='expense', pending=[];
-let firebaseApp=null, firebaseUser=null, remoteRef=null, aliasRemoteRef=null, settingsRemoteRef=null, isApplyingRemote=false, isApplyingSharedSettings=false, aliasSaveInFlight=false; let aliasSyncReady=Promise.resolve();
+let firebaseApp=null, firebaseUser=null, remoteRef=null, aliasRemoteRef=null, settingsRemoteRef=null, isApplyingRemote=false, isApplyingSharedSettings=false, aliasSaveInFlight=false, aliasDraftDirty=false; let aliasSyncReady=Promise.resolve();
 let savedRoom=localStorage.getItem('preview_moneylog_room_code')||'';
 $('memberName').value=localStorage.getItem('preview_moneylog_member_name')||'';
 $('firebaseConfig').value=localStorage.getItem('preview_moneylog_firebase_config')||'';
@@ -312,7 +312,7 @@ function attachRoom(code){
   aliasRemoteRef.on('value',snap=>{
    if(!snap.exists())return;
    // 별칭 저장 요청이 진행 중일 때 이전 서버 스냅샷이 입력 중인 새 목록을 덮지 않도록 한다.
-   if(aliasSaveInFlight)return;
+   if(aliasSaveInFlight||aliasDraftDirty)return;
    const shared=snap.val();
    if(!shared||typeof shared!=='object'||Array.isArray(shared))return;
    const normalized={};
@@ -613,6 +613,7 @@ async function saveCardAliasRows(showMessage=true){
   }else if(showMessage){
    $('cardAliasStatus').textContent='별칭 '+names.length+'개를 기기에 저장하고 다시 읽어 확인했어요. 공동 가계부 연결 시 기기 간 공유가 가능해요.';
   }
+  aliasDraftDirty=false;
   return true;
  }catch(e){
   console.warn('공유 별칭 저장 실패',e);
@@ -638,6 +639,7 @@ function updateDailyCardOptions(selected=''){
  select.value=uniqueCards.includes(selected)?selected:'';
 }
 $('addCardAlias').onclick=()=>{
+ aliasDraftDirty=true;
  const root=$('cardAliasRows');
  root.querySelector('.hint')?.remove();
  const row=document.createElement('div');row.className='card-alias-row';
@@ -647,6 +649,7 @@ $('addCardAlias').onclick=()=>{
 };
 $('cardAliasRows').addEventListener('click',e=>{
  const btn=e.target.closest('.remove-card-alias');if(!btn)return;
+ aliasDraftDirty=true;
  const row=btn.closest('.card-alias-row');
  if(row?.dataset.originalAlias)explicitlyRemovedCardAliases.add(row.dataset.originalAlias);
  row.remove();
@@ -654,6 +657,8 @@ $('cardAliasRows').addEventListener('click',e=>{
  if(!remaining.length)$('cardAliasRows').innerHTML='<div class="hint">등록된 별칭이 없어요. ‘별칭 추가’를 눌러 등록해 주세요.</div>';
  $('cardAliasStatus').textContent='삭제 대기 중이에요. ‘별칭 저장’을 눌러야 실제로 반영돼요. 저장 전에는 기존 별칭이 유지돼요.';
 });
+$('cardAliasRows').addEventListener('input',()=>{aliasDraftDirty=true;});
+$('cardAliasRows').addEventListener('change',()=>{aliasDraftDirty=true;});
 $('saveCardAliases').onclick=()=>saveCardAliasRows(true);
 $('restoreCardAliases').onclick=restorePreviousCardAliases;
 $('checkCardAliases').onclick=checkCardAliasStatus;
