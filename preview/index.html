@@ -241,7 +241,7 @@ const mapRules=[
 ];
 let db=JSON.parse(localStorage.getItem('preview_moneylog_v2')||'{}');
 let currentType='expense', pending=[];
-let firebaseApp=null, firebaseUser=null, remoteRef=null, aliasRemoteRef=null, settingsRemoteRef=null, isApplyingRemote=false, isApplyingSharedSettings=false, aliasSaveInFlight=false;
+let firebaseApp=null, firebaseUser=null, remoteRef=null, aliasRemoteRef=null, settingsRemoteRef=null, isApplyingRemote=false, isApplyingSharedSettings=false, aliasSaveInFlight=false; let aliasSyncReady=Promise.resolve();
 let savedRoom=localStorage.getItem('preview_moneylog_room_code')||'';
 $('memberName').value=localStorage.getItem('preview_moneylog_member_name')||'';
 $('firebaseConfig').value=localStorage.getItem('preview_moneylog_firebase_config')||'';
@@ -284,7 +284,7 @@ function attachRoom(code){
  remoteRef=firebase.database().ref('rooms/'+code+'/data');
  remoteRef.on('value',snap=>{if(!snap.exists())return;isApplyingRemote=true;db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();render();isApplyingRemote=false;setSyncStatus('공동 가계부에 연결되어 있어요. 입력 내용이 자동으로 동기화됩니다.','공유 중');});
  aliasRemoteRef=firebase.database().ref('rooms/'+code+'/settings/cardAliases');
- aliasRemoteRef.once('value').then(async snap=>{
+ aliasSyncReady=aliasRemoteRef.once('value').then(async snap=>{
   const shared=snap.exists()?snap.val():{};
   const validShared=shared&&typeof shared==='object'&&!Array.isArray(shared)?shared:{};
   // 덮어쓰기 전에 이 기기의 기존 별칭을 먼저 백업한다.
@@ -570,6 +570,13 @@ async function saveCardAliasRows(showMessage=true){
  const names=Object.keys(next);
  if(!names.length){$('cardAliasStatus').textContent='저장할 별칭이 없어요. 기존 설정을 유지했어요.';return false;}
  const serialized=JSON.stringify(next);
+ // 공동 가계부가 연결된 경우 초기 서버 병합이 끝난 뒤 저장해 오래된 서버값이 새 별칭을 덮지 못하게 한다.
+ if(savedRoom && $('firebaseConfig').value.trim()){
+  try{
+   if(!aliasRemoteRef){await ensureFirebase();attachRoom(savedRoom);}
+   await aliasSyncReady;
+  }catch(e){$('cardAliasStatus').textContent='공동 가계부 연결을 확인하지 못해 저장을 중단했어요. 기존 설정은 유지돼요. '+(e.message||'');return false;}
+ }
  const previousLocal=localStorage.getItem('preview_moneylog_card_aliases');
  try{
   // localStorage 왕복 검증을 통과하기 전에는 화면 메모리와 원격 데이터를 변경하지 않는다.
