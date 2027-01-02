@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>우리집 머니로그</title>
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--ink:#172033;--muted:#7b8496;--line:#e9edf3;--blue:#4568e8;--blue2:#edf1ff;--green:#159b72;--red:#e35b67}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif}
+header{background:#111827;color:#fff;padding:22px 18px 20px;border-radius:0 0 24px 24px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:18px;font-weight:800;letter-spacing:-.5px}.sub{color:#aeb7c8;font-size:12px;margin-top:5px}
+main{max-width:760px;margin:auto;padding:16px 14px 90px}.monthbar{display:flex;align-items:center;justify-content:space-between;margin:0 2px 14px}
+.monthbar input{border:0;background:transparent;font-size:17px;font-weight:800;color:var(--ink);font-family:inherit}
+button,.btn{border:0;border-radius:12px;padding:11px 14px;font-weight:700;font-size:13px;cursor:pointer}
+.primary{background:var(--blue);color:#fff}.soft{background:var(--blue2);color:var(--blue)}.ghost{background:#f1f3f7;color:#596275}.danger{background:#fff0f1;color:var(--red)}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.tile{background:var(--card);padding:14px 11px;border-radius:16px;box-shadow:0 2px 10px #17203308}
+.tile small{display:block;color:var(--muted);font-size:11px;margin-bottom:7px}.tile strong{font-size:16px;letter-spacing:-.5px}.tile.in strong{color:var(--green)}.tile.out strong{color:var(--red)}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:13px;box-shadow:0 2px 12px #17203308}
+.cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.card h2{font-size:15px;margin:0;letter-spacing:-.3px}.hint{font-size:11px;color:var(--muted);line-height:1.5}
+.tabs{display:flex;gap:7px;margin-bottom:13px}.tab{background:#f0f2f7;color:#677184;flex:1}.tab.active{background:#172033;color:white}
+.upload{border:1.5px dashed #aab7dc;border-radius:15px;padding:18px;text-align:center;background:#f8f9ff}
+.upload input{display:none}.upload strong{display:block;margin:7px 0;font-size:14px}.upload p{font-size:11px;color:var(--muted);margin:0}
+.row{display:flex;gap:8px;align-items:center;margin:9px 0}.row>*{min-width:0}
+input,select{font:inherit}.editname,.amount,.parent{border:1px solid var(--line);border-radius:10px;padding:10px 9px;background:white;color:var(--ink)}
+.editname{flex:1}.amount{width:120px;text-align:right;font-weight:700}.parent{width:120px;font-size:12px}
+.itemlist{margin-top:12px}.item{border:1px solid #e7ebf2;border-radius:14px;padding:12px;margin:10px 0;background:#fcfdff}
+.itemtop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.itemtop .editname{grid-column:1/-1;width:100%;font-size:14px;font-weight:650;padding:12px}
+.itemtop .amount{width:100%;min-width:0;font-size:16px;padding:12px;text-align:right}
+.itemtop .danger{grid-column:2;grid-row:2;white-space:nowrap;padding:12px 14px}
+.itemsub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:9px 0 0}
+.itemsub label{grid-column:1/-1;font-size:11px;color:var(--muted)}
+.itemsub .parent{width:100%;min-width:0;font-size:13px;padding:11px}
+.itemsub select:only-of-type{grid-column:1/-1}
+.toggle{display:flex;align-items:center;gap:8px;font-size:12px;color:#566176}.toggle input{accent-color:var(--blue);width:17px;height:17px}
+.category-summary{display:grid;gap:9px}.catline{display:grid;grid-template-columns:94px 1fr 100px;align-items:center;gap:8px;font-size:12px}.barbg{height:8px;background:#eff1f6;border-radius:10px;overflow:hidden}.barfill{height:100%;background:var(--blue);border-radius:10px}.catline b{text-align:right;font-size:12px}
+.notice{font-size:11px;color:var(--muted);background:#f6f7fa;padding:10px 12px;border-radius:10px;line-height:1.5;margin-top:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
+canvas{width:100%;height:220px}
+.trend-filter-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.trend-filter-head strong{font-size:12px}
+.trend-filter-head .actions{gap:5px}
+.trend-filter-head button{padding:7px 9px;font-size:11px}
+.trend-categories{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}
+.trend-cat{display:flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid var(--line);border-radius:20px;font-size:11px;background:#fff}
+.trend-cat input{accent-color:var(--blue);margin:0}
+.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.dash-tile{background:#f7f8fc;border:1px solid #edf0f6;border-radius:14px;padding:13px}.dash-tile small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.dash-tile strong{font-size:16px;letter-spacing:-.4px}.dash-tile.total{grid-column:1/-1;background:#172033;color:#fff}.dash-tile.total small{color:#c4ccda}.dash-tile.total strong{font-size:23px}.asset-tabs{display:flex;gap:7px;margin:10px 0}.asset-tabs button{flex:1}.asset-form{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;margin-top:10px}.asset-form input,.asset-form select{min-width:0;width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;background:#fff}.asset-form .wide{grid-column:1/-1}.hidden{display:none!important}.pill{font-size:10px;background:#f0f2f7;color:#667085;border-radius:20px;padding:5px 8px}
+.progress{font-size:12px;color:var(--blue);margin-top:10px}
+footer{text-align:center;color:#9aa2b1;font-size:10px;padding:10px}
+@media(max-width:380px){.top-nav{gap:6px}.nav-item{gap:5px;padding:10px 4px;font-size:12px}.nav-item span{font-size:20px}}
+ @media(max-width:430px){.tile strong{font-size:13px}.tile{padding:12px 8px}.catline{grid-template-columns:82px 1fr 88px}.item{padding:11px}.itemtop .editname{font-size:14px}.itemtop .amount{font-size:16px}.itemsub{gap:7px}}
+.daily-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:12px}
+.no-spend-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.no-spend-summary>div{background:#f3faf5;border:1px solid #dcefe1;border-radius:12px;padding:10px 8px;text-align:center;min-width:0}
+.no-spend-summary small{display:block;color:#66816e;font-size:10px;margin-bottom:5px}
+.no-spend-summary strong{display:block;color:#21834d;font-size:16px;white-space:nowrap}
+.stamp-picker{margin:12px 0 8px;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.stamp-action{width:100%;margin-top:10px;background:#edf5ff;color:#2165b2;border:1px solid #b9d4f4;border-radius:10px;padding:10px;font-weight:800}
+.stamp-action:disabled{opacity:.45}
+.stamp-picker-title{font-size:12px;font-weight:800;margin-bottom:8px}
+.stamp-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.stamp-option{border:1px solid #d9e4f3;border-radius:10px;background:#fff;color:#245f9f;padding:7px 3px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;min-width:0}
+.stamp-option.active{border:2px solid #2874c7;background:#edf5ff}
+.stamp-option .stamp-preview{width:48px;height:48px;border:3px double var(--stamp-border,#2874c7);border-radius:50%;background:var(--stamp-bg,#f3f8ff);display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.05;transform:rotate(-7deg);font-weight:900;color:var(--stamp-ink,#2165b2)}
+.stamp-option .stamp-icon{font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}.stamp-option .stamp-icon svg{width:22px;height:22px}.daily-day .no-spend-stamp .stamp-icon{display:flex;align-items:center;justify-content:center}.daily-day .no-spend-stamp .stamp-icon svg{width:18px;height:18px}
+.stamp-option .stamp-words{font-size:7px;letter-spacing:-.5px}.stamp-color-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.stamp-color-option{min-width:0;border:1px solid var(--line);border-radius:10px;background:#fff;padding:7px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--ink)}.stamp-color-option .swatch{width:25px;height:25px;border-radius:50%;background:var(--stamp-bg);border:3px double var(--stamp-border)}.stamp-color-option.active{border:2px solid var(--stamp-ink);background:var(--stamp-bg);font-weight:800}
+.daily-day{position:relative}.daily-day .daynum,.daily-day .dayexpense,.daily-day .dayincome{position:relative;z-index:2}.daily-day .no-spend-stamp{position:absolute;top:50%;left:50%;z-index:1;display:flex;align-items:center;justify-content:center;flex-direction:column;width:min(46px,calc(100% - 6px));height:auto;min-height:0;aspect-ratio:1 / 1;flex:0 0 auto;margin:0;padding:1px;border:2px double var(--stamp-border,#2874c7);border-radius:50%;background:var(--stamp-bg,#f3f8ff);color:var(--stamp-ink,#2165b2);font-size:8px;font-weight:900;line-height:1.0;letter-spacing:-.5px;text-align:center;transform:translate(-50%,-50%);white-space:normal;box-shadow:0 1px 2px #17203320;pointer-events:none;box-sizing:border-box}
+.daily-day .no-spend-stamp .stamp-icon{font-size:14px;line-height:1;margin-bottom:2px}
+.daily-day .no-spend-stamp .stamp-words{font-size:7.5px;line-height:1.0}
+@media(max-width:380px){.stamp-options{gap:5px}.stamp-option .stamp-preview{width:43px;height:43px}}
+.daily-day.no-spend{background:#f5fbf6;border-color:#dcefe1}
+.daily-day.no-spend.selected{background:#edf8f0;border-color:var(--blue)}
+.daily-weekday{text-align:center;color:var(--muted);font-size:11px;padding:5px 0}.daily-day{min-height:62px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:5px 3px;text-align:left;display:flex;flex-direction:column;gap:4px;min-width:0}.daily-day.selected{border:2px solid var(--blue);background:var(--blue2);padding:4px 2px}.daily-day.today{box-shadow:inset 0 0 0 1px #9aa9ed}.daily-day .daynum{font-size:11px;font-weight:800}.daily-day .dayexpense{font-size:9px;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.daily-day .dayincome{font-size:9px;color:var(--green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.daily-day.empty{background:transparent;border-color:transparent;pointer-events:none}.daily-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.daily-form input,.daily-form select{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px 9px;background:#fff;color:var(--ink);font:inherit;font-size:13px}.daily-form .wide{grid-column:1/-1}.daily-details-item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.daily-details-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.daily-details-meta{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}.daily-details-actions{display:flex;gap:6px;margin-top:8px}.daily-details-actions button{padding:7px 10px;font-size:11px}@media(max-width:430px){.daily-day{min-height:55px}.daily-day .dayexpense,.daily-day .dayincome{font-size:8px}}\n
+.top-nav{position:relative;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0;margin:0 auto 18px;max-width:760px;background:transparent}
+.nav-item{min-height:66px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;white-space:nowrap;background:#fff;color:#68758b;padding:12px 8px;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 12px #1720330b}
+.nav-item span{font-size:23px;line-height:1}.nav-item.active{background:var(--blue2);border:2px solid var(--blue);color:var(--blue);font-weight:800}
+.page-pane{min-height:55vh}.page-pane[hidden]{display:none!important}
+
+/* 메뉴는 화면 폭과 관계없이 항상 가로 3칸 */
+.top-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-flow:column!important;align-items:stretch!important;width:100%!important;}
+.top-nav .nav-item{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;white-space:nowrap!important;}
+
+/* 무지출 도장은 날짜 칸 안쪽 여백을 확보해 잘리지 않는 작은 정원형으로 표시 */
+.daily-day{overflow:visible}
+.daily-day .no-spend-stamp{width:min(46px,calc(100% - 6px));max-width:calc(100% - 6px)}
+</style>
+</head>
+<body><div style="background:#fff4d6;color:#765400;padding:10px 14px;text-align:center;font-size:12px;font-weight:700">테스트용 화면 · 기존 머니로그 데이터와 별도로 저장됩니다</div>
+<header><div class="top"><div><div class="brand">우리집 머니로그</div><div class="sub">우리 집 수입과 지출을 함께 기록해요</div></div><span class="pill" style="background:#28344a;color:#dce4f5">v4 · 자산 대시보드</span></div></header>
+
+<main>
+ <nav class="top-nav" aria-label="주요 메뉴">
+ <button class="nav-item" type="button" data-page="dashboard"><span>📊</span>대시보드</button>
+ <button class="nav-item active" type="button" data-page="ledger"><span>📒</span>가계부</button>
+ <button class="nav-item" type="button" data-page="capture"><span>📷</span>캡처</button>
+ <button class="nav-item" type="button" data-page="settings"><span>⚙️</span>계정·공유</button>
+</nav>
+ <div class="page-pane" id="page-dashboard" hidden> <section class="card" id="assetDashboard">
+  <div class="cardhead"><h2>우리 집 자산 대시보드</h2><span class="pill" id="dashboardMonth">이번 달</span></div>
+  <div class="dash-tile total"><small>투자·저축 총자산</small><strong id="dashTotalAssets">0원</strong><div class="hint" style="color:#c4ccda;margin-top:5px">평가금액 + 예수금 + 적금 + 예금</div></div>
+  <div class="dashboard-grid" style="margin-top:9px">
+   <div class="dash-tile"><small>투자 평가금액</small><strong id="dashValuation">0원</strong></div>
+   <div class="dash-tile"><small>배당금 누계 (선택월까지)</small><strong id="dashDividend">0원</strong></div>
+   <div class="dash-tile"><small>증권계좌 예수금</small><strong id="dashCash">0원</strong></div>
+   <div class="dash-tile"><small>적금 잔액</small><strong id="dashSavings">0원</strong></div>
+   <div class="dash-tile"><small>예금 잔액</small><strong id="dashDeposit">0원</strong></div>
+   <div class="dash-tile"><small>이번 달 수입</small><strong id="dashIncome" style="color:var(--green)">0원</strong></div>
+   <div class="dash-tile"><small>이번 달 지출</small><strong id="dashExpense" style="color:var(--red)">0원</strong></div>
+   <div class="dash-tile"><small>이번 달 잔액</small><strong id="dashBalance">0원</strong></div>
+  </div>
+  <div class="hint" style="margin-top:10px">선택한 월에 기록한 자산 금액을 합산해요. 평가금액·잔액은 매월 같은 기준으로 기록하면 증감을 비교하기 좋아요.</div>
+ </section>
+ <section class="card">
+  <div class="cardhead"><h2>월별 추이</h2><select id="trendMonths" class="parent" style="width:90px"><option value="6">최근 6개월</option><option value="12">최근 12개월</option></select></div>
+  <div class="hint" style="margin-bottom:8px">수입·지출·투자·저축을 선택해 월별 추이를 비교할 수 있어요.</div><div class="row"><select id="trendType" class="parent" style="width:100%"><option value="expense">지출 추이</option><option value="income">수입 추이</option><option value="assets">투자·저축 추이</option></select></div>
+  <div class="trend-filter-head"><strong>보고 싶은 카테고리</strong><div class="actions"><button type="button" class="ghost" id="trendSelectAll">전체 선택</button><button type="button" class="ghost" id="trendClearAll">전체 해제</button></div></div>
+  <div id="trendCategories" class="trend-categories"></div>
+  <canvas id="trendChart" width="680" height="240"></canvas>
+  <div id="trendLegend" class="hint"></div>
+ </section>
+ </div>
+ <div class="page-pane" id="page-ledger">
+ <div class="monthbar"><input type="month" id="month"><span class="hint">월별 가계부</span></div>
+ <section class="summary">
+  <div class="tile in"><small>이번 달 수입</small><strong id="incomeTotal">0원</strong></div>
+  <div class="tile out"><small>이번 달 지출</small><strong id="expenseTotal">0원</strong></div>
+  <div class="tile"><small>잔액</small><strong id="balanceTotal">0원</strong></div>
+ </section>
+ <section class="card" id="dailyCalendarCard">
+  <div class="cardhead"><h2>일일 수입·지출 달력</h2><span class="pill">직접 입력 내역</span></div>
+  <div class="row"><button class="ghost" id="prevCalendarMonth">이전 달</button><strong id="calendarTitle" style="flex:1;text-align:center"></strong><button class="ghost" id="nextCalendarMonth">다음 달</button></div>
+  <div class="no-spend-summary" id="noSpendSummary"><div><small>이번 달 무지출데이</small><strong id="noSpendCount">0일</strong></div><div><small>지출 발생일</small><strong id="spendDayCount">0일</strong></div><div><small>집계 대상</small><strong id="countedDayCount">0일</strong></div></div>
+  <div id="dailyCalendar" class="daily-calendar"></div>
+  <div class="notice">이 달력과 수입·지출 합계에는 직접 입력한 상세 거래만 반영됩니다. 기존 캡처 내역은 아래 참고용 목록에 그대로 보존됩니다.</div>
+  <div class="cardhead" style="margin-top:16px"><h2 id="dailyDetailsTitle">선택한 날짜의 거래</h2><span class="pill" id="dailyDetailsTotal">0원</span></div><div id="dailyDetails" class="itemlist"></div>
+ </section>
+ <section class="card" id="dailyEntryCard">
+  <div class="cardhead"><h2 id="dailyFormTitle">거래 직접 입력</h2><span class="hint" id="selectedDateLabel"></span></div>
+  <div class="daily-form">
+   <input id="dailyDate" type="date" aria-label="거래 날짜"><select id="dailyType"><option value="expense">지출</option><option value="income">수입</option></select>
+   <input id="dailyAmount" type="text" inputmode="numeric" pattern="[0-9,]*" placeholder="금액 (예: 15000)"><input id="dailyName" placeholder="사용처 / 상세 내용">
+   <select id="dailyCategory"><option>식비</option><option>생활비</option><option>주거·통신</option><option>교육·육아</option><option>교통·자동차</option><option>쇼핑</option><option>여행·숙박</option><option>보험·의료</option><option>취미·여가</option><option>경조사</option><option>기타</option></select>
+   <select id="dailyPayment"><option value="">결제수단 선택</option><option>신용카드</option><option>체크카드</option><option>현금</option><option>계좌이체</option><option>간편결제</option><option>기타</option></select>
+   <select id="dailyCard" class="hidden"><option value="">카드 선택</option></select>
+   <select id="dailyAuthor" aria-label="입력자 선택"><option value="">입력자 선택</option></select><input id="dailyMemo" placeholder="메모 (선택)">
+   <div class="actions wide"><button class="ghost hidden" id="cancelDailyEdit">수정 취소</button><button class="primary" id="saveDaily">거래 추가</button></div>
+  </div>
+ </section>
+ <section class="card">
+  <div class="cardhead"><h2>투자·저축 내역</h2><span class="pill">직접 입력 / 캡처 인식</span></div>
+  <div class="asset-tabs"><button class="tab active" data-asset-type="투자">투자</button><button class="tab" data-asset-type="저축">저축</button></div>
+  <div class="asset-form">
+   <input id="assetName" placeholder="항목명 (예: 삼성전자, 정기예금)">
+   <input id="assetAmount" type="number" min="0" inputmode="numeric" placeholder="금액">
+   <select id="assetCategory" class="wide"><option>평가금액</option><option>배당금</option><option>예수금</option></select>
+   <button class="primary wide" id="addAsset">자산 내역 추가</button>
+  </div>
+  <div class="hint" style="margin-top:8px">투자: 평가금액·배당금·예수금 / 저축: 적금·예금. 배당금은 총자산에 중복 합산하지 않아요.</div>
+  <div id="assetList" class="itemlist"></div>
+ </section>
+
+
+ </div>
+ <div class="page-pane" id="page-capture" hidden>
+ <section class="card">
+  <div class="cardhead"><h2>거래·자산 내역 캡처 가져오기</h2><span class="pill">이미지 인식</span></div>
+  <label class="upload" for="imageFile"><div style="font-size:25px">📷</div><strong>수입·지출·투자·저축 화면 캡처 선택</strong><p>사진을 여러 장 한 번에 선택할 수 있어요. 인식 결과에서 투자·저축 자산으로 분류해 저장할 수도 있어요.</p></label>
+  <input id="imageFile" type="file" accept="image/*" multiple>
+  <div id="ocrProgress" class="progress"></div>
+  <div class="notice">자동 인식 결과는 반드시 확인해 주세요. 저축·투자와 이체는 기본적으로 지출 합계에서 제외하도록 분류하지만, 직접 변경할 수 있어요.</div>
+ </section>
+ <section class="card hidden" id="importCard">
+  <div class="cardhead"><h2>인식 결과 확인 및 수정</h2><span id="importCount" class="pill"></span></div>
+  <div class="hint">여러 장의 인식 결과가 한 목록에 모입니다. 사진을 더 추가해도 기존 목록은 유지돼요. 항목명·금액·분류를 수정한 뒤 저장하세요.</div>
+  <div id="importList" class="itemlist"></div>
+  <div class="actions" style="margin-top:12px"><button class="ghost" id="addImport">+ 항목 추가</button><button class="primary" id="saveImport">이 달에 반영하기</button></div>
+ </section>
+
+<section class="card">
+  <div class="cardhead"><h2>기존 캡처 참고 내역</h2><label class="toggle"><input type="checkbox" id="showCats" checked> 대분류 표시</label></div><div class="notice">이 목록은 기존 캡처에서 가져온 참고용 데이터예요. 새 수입·지출 합계에는 포함되지 않으며, 새 거래는 위 달력에서 직접 입력해 주세요.</div>
+  <div class="tabs"><button class="tab active" data-type="expense">지출</button><button class="tab" data-type="income">수입</button></div>
+  <div id="categoryBreakdown" class="category-summary"></div>
+  <div id="entryList" class="itemlist"></div>
+  <div class="actions" style="margin-top:12px"><button class="soft" id="addEntry">+ 항목 추가</button><button class="primary" id="saveMonth">이 달 입력 저장</button></div>
+ </section>
+
+ </div>
+ <div class="page-pane" id="page-settings" hidden>
+ <section class="card"><div class="cardhead"><h2>무지출데이 도장 디자인</h2></div><div class="hint">원하는 파란색 도장을 선택해 주세요. 달력에 찍을 날짜는 가계부에서 직접 선택할 수 있어요.</div><div class="stamp-picker"><div class="stamp-options" id="stampOptions"></div><div class="stamp-picker-title" style="margin-top:14px">도장 색상 선택</div><div class="stamp-color-options" id="stampColorOptions"></div></div></section>
+ <section class="card" id="sharedCard">
+  <div class="cardhead"><h2>별칭별 신용카드 설정</h2></div>
+  <div class="hint">입력자 별칭마다 사용하는 신용카드를 등록해 주세요. 거래 입력에서 신용카드를 선택하면 해당 별칭의 카드만 표시돼요. 카드 이름은 쉼표로 구분해 입력할 수 있어요.</div>
+  <div id="cardAliasRows" style="display:grid;gap:8px;margin-top:10px"></div>
+  <div class="actions" style="margin-top:10px"><button class="ghost" id="addCardAlias" type="button">별칭 추가</button><button class="primary" id="saveCardAliases" type="button">카드 설정 저장</button><button class="ghost" id="restoreCardAliases" type="button">이전 별칭 복구</button><button class="ghost" id="checkCardAliases" type="button">별칭 상태 점검</button></div>
+  <div class="hint" id="cardAliasStatus" style="margin-top:7px">예: 엄마 → 국민카드, 현대카드 / 아빠 → 삼성카드</div>
+  <div style="margin:18px 0;border-top:1px solid var(--line)"></div>
+  <div class="cardhead"><h2>부부 공동 가계부 연결</h2><span class="pill" id="syncBadge">연결 전</span></div>
+  <label class="hint" for="memberName">기본 입력자 이름 (새 거래에 자동 선택)</label>
+  <input id="memberName" class="editname" style="width:100%;margin:6px 0 12px" placeholder="예: 엄마 또는 아빠">
+  <label class="hint" for="firebaseConfig">Firebase 설정 정보</label>
+  <textarea id="firebaseConfig" rows="4" style="width:100%;border:1px solid #e9edf3;border-radius:10px;padding:10px;font:12px monospace" placeholder='Firebase 웹 앱 설정 JSON을 여기에 붙여넣기'></textarea>
+  <button class="soft" id="saveFirebaseConfig" style="width:100%;margin-top:8px">설정 저장 및 연결</button>
+  <div class="hint" style="margin:12px 0 6px">공동 가계부를 처음 만들거나 남편의 초대코드를 입력하세요.</div>
+  <div class="actions"><button class="primary" id="createRoom">공동 가계부 만들기</button><button class="ghost" id="joinRoom">초대코드로 참여</button></div>
+  <div id="inviteArea" class="notice hidden"></div>
+  <div id="syncStatus" class="notice">실시간 공유를 사용하려면 Firebase 프로젝트 설정이 필요해요. 설정 방법은 앱 사용 안내를 참고해 주세요.</div>
+ </section>
+ 
+ 
+ <section class="card">
+  <div class="cardhead"><h2>백업 및 공유</h2></div>
+  <div class="actions"><button class="soft" id="exportData">데이터 백업</button><button class="ghost" id="importDataBtn">백업 불러오기</button><button class="soft" id="shareImage">월간 요약 이미지</button></div>
+  <input id="backupFile" type="file" accept="application/json" class="hidden">
+  <div class="notice">공동 가계부 연결 전에는 이 브라우저에 저장돼요. Firebase 연결 후에는 같은 초대코드를 사용하는 기기끼리 자동 동기화됩니다.</div>
+ </section>
+
+ </div>
+
+ <footer>우리집 머니로그 · 공동 가계부는 Firebase에 동기화됩니다.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+
+// 하단 메뉴: 기능별 화면 전환
+ document.querySelectorAll('.nav-item[data-page]').forEach(btn=>btn.addEventListener('click',()=>{
+  const page=btn.dataset.page;
+  document.querySelectorAll('.page-pane').forEach(p=>p.hidden=p.id!=='page-'+page);
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b===btn));
+  window.scrollTo({top:0,behavior:'instant'});
+ }));
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(Number(n)||0).toLocaleString('ko-KR')+'원';
+const defaultCats={expense:['식비','생활비','주거·통신','교육·육아','교통·자동차','쇼핑','여행·숙박','보험·의료','취미·여가','경조사','술·유흥','개인사용','기타'],income:['급여','부수입','기타 수입']};
+const mapRules=[
+ [/주거|통신|관리비/,'주거·통신'],[/식비|음식|외식|카페|배달/,'식비'],[/교육|학원|유치원|학교/,'교육·육아'],[/교통|자동차|주유|택시/,'교통·자동차'],[/쇼핑|편의점|마트|온라인/,'쇼핑'],[/여행|숙박/,'여행·숙박'],[/보험|세금|기타금융/,'보험·의료'],[/의료|병원|약국/,'보험·의료'],[/취미|여가|문화/,'취미·여가'],[/경조사|선물|부모님/,'경조사'],[/술|유흥/,'술·유흥'],[/희선|개인사용/,'개인사용'],[/저축|투자|이체/,'저축·투자'],[/생활/,'생활비'],[/편의점/,'쇼핑']
+];
+// 기존 테스트 화면(preview)의 로컬 데이터를 새 안정 버전으로 보존 이전한다.
+(function migratePreviewStorage(){
+ const pairs=[['preview_moneylog_room_code','moneylog_room_code'],['preview_moneylog_member_name','moneylog_member_name'],['preview_moneylog_firebase_config','moneylog_firebase_config'],['preview_moneylog_stamp_style','moneylog_stamp_style'],['preview_moneylog_stamp_color','moneylog_stamp_color'],['preview_moneylog_card_aliases','moneylog_card_aliases'],['preview_moneylog_card_aliases_history','moneylog_card_aliases_history']];
+ try{
+  const oldRaw=localStorage.getItem('preview_moneylog_v2');
+  if(oldRaw){
+   const oldData=JSON.parse(oldRaw);
+   const currentRaw=localStorage.getItem('moneylog_v2');
+   if(!currentRaw){localStorage.setItem('moneylog_v2',oldRaw);}
+   else{
+    const current=JSON.parse(currentRaw), merged={...oldData,...current};
+    for(const month of new Set([...Object.keys(oldData||{}),...Object.keys(current||{})])){
+     const a=(oldData||{})[month]||{}, b=(current||{})[month]||{};
+     merged[month]={...a,...b};
+     for(const key of new Set([...Object.keys(a),...Object.keys(b)])){
+      if(Array.isArray(a[key])||Array.isArray(b[key])){
+       const items=[...(Array.isArray(a[key])?a[key]:[]),...(Array.isArray(b[key])?b[key]:[])], byId=new Map();
+       items.forEach((item,index)=>{const id=String(item?._syncId||item?.id||JSON.stringify(item)+'_'+index);byId.set(id,{...(byId.get(id)||{}),...item});});
+       merged[month][key]=[...byId.values()];
+      }
+     }
+    }
+    localStorage.setItem('moneylog_v2',JSON.stringify(merged));
+   }
+  }
+  // 새 키가 이미 있으면 건드리지 않는다. 원본 preview 키도 삭제하지 않아 복구 근거로 남긴다.
+  for(const [oldKey,newKey] of pairs){const oldValue=localStorage.getItem(oldKey);if(oldValue!==null&&localStorage.getItem(newKey)===null)localStorage.setItem(newKey,oldValue);}
+ }catch(error){console.warn('기존 데이터 자동 이전을 완료하지 못했어요. 원본 데이터는 삭제하지 않았어요.',error);}
+})();
+let db=JSON.parse(localStorage.getItem('moneylog_v2')||'{}');
+let currentType='expense', pending=[];
+let firebaseApp=null, firebaseUser=null, remoteRef=null, aliasRemoteRef=null, settingsRemoteRef=null, isApplyingRemote=false, isApplyingSharedSettings=false, aliasSaveInFlight=false, aliasDraftDirty=false; let aliasSyncReady=Promise.resolve();
+let savedRoom=localStorage.getItem('moneylog_room_code')||'';
+$('memberName').value=localStorage.getItem('moneylog_member_name')||'';
+$('firebaseConfig').value=localStorage.getItem('moneylog_firebase_config')||'';
+function makeId(){return 'm_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10)}
+function normalizeDb(data){const out={};for(const [month,record] of Object.entries(data||{})){if(!/^\d{4}-\d{2}$/.test(month)||!record||typeof record!=='object')continue;out[month]={...record,income:[],expense:[],transfer:[],assets:[],dailyTransactions:[]};for(const type of ['income','expense','transfer','assets','dailyTransactions'])out[month][type]=(Array.isArray(record[type])?record[type]:[]).map(x=>({...x,_syncId:x._syncId||x.id||makeId()}));}return out}
+function mergeDB(first,second){const out={};for(const month of new Set([...Object.keys(first||{}),...Object.keys(second||{})])){out[month]={...(first||{})[month],...(second||{})[month],income:[],expense:[],transfer:[],assets:[],dailyTransactions:[]};for(const type of ['income','expense','transfer','assets','dailyTransactions']){const byId=new Map();for(const item of [...((first||{})[month]?.[type]||[]),...((second||{})[month]?.[type]||[])]){const id=item._syncId||item.id||makeId(),previous=byId.get(id);if(!previous){byId.set(id,{...item,_syncId:id});continue;}const previousTime=Number(previous.updatedAt||previous.createdAt||0),nextTime=Number(item.updatedAt||item.createdAt||0),newer=nextTime>=previousTime?item:previous,older=newer===item?previous:item;byId.set(id,{...older,...newer,_syncId:id});}out[month][type]=[...byId.values()];}}return out}
+db=normalizeDb(db);
+function setSyncStatus(message,badge){$('syncStatus').textContent=message;if(badge)$('syncBadge').textContent=badge}
+function saveLocalOnly(){localStorage.setItem('moneylog_v2',JSON.stringify(db))}
+async function ensureFirebase(){
+ if(!window.firebase)throw new Error('Firebase 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
+ let config;try{config=JSON.parse($('firebaseConfig').value.trim())}catch{throw new Error('Firebase 설정 JSON 형식이 올바르지 않아요.')}
+ if(!config.apiKey||!config.databaseURL||!config.projectId)throw new Error('Firebase 설정에 apiKey, databaseURL, projectId가 모두 있는지 확인해 주세요.');
+ localStorage.setItem('moneylog_firebase_config',JSON.stringify(config));
+ if(firebaseApp&&firebaseApp.options.projectId!==config.projectId)throw new Error('Firebase 프로젝트를 바꾸려면 페이지를 새로고침해 주세요.');
+ if(!firebaseApp)firebaseApp=firebase.initializeApp(config);
+ if(!firebaseUser){
+   const authTask=firebase.auth().signInAnonymously();
+   const timeoutTask=new Promise((_,reject)=>setTimeout(()=>reject(new Error('Firebase 응답이 15초 동안 없어요. 인터넷 연결과 Firebase Authentication의 익명 로그인 사용 설정을 확인해 주세요.')),15000));
+   const credential=await Promise.race([authTask,timeoutTask]);
+   firebaseUser=credential.user;
+  }
+ return firebaseUser;
+}
+function applySharedSettings(settings){
+ if(!settings||typeof settings!=='object')return;
+ isApplyingSharedSettings=true;
+ if(typeof settings.memberName==='string'){$('memberName').value=settings.memberName;localStorage.setItem('moneylog_member_name',settings.memberName);}
+ if(typeof settings.stampStyle==='string'){selectedStampStyle=settings.stampStyle;localStorage.setItem('moneylog_stamp_style',selectedStampStyle);}
+ if(typeof settings.stampColor==='string'){selectedStampColor=settings.stampColor;localStorage.setItem('moneylog_stamp_color',selectedStampColor);}
+ renderStampPicker();renderDailyCalendar();renderDailyAuthorOptions($('dailyAuthor')?.value||'');
+ isApplyingSharedSettings=false;
+}
+function saveSharedSetting(key,value){
+ const localKey={memberName:'member_name',stampStyle:'stamp_style',stampColor:'stamp_color'}[key]||key;
+ localStorage.setItem('moneylog_'+localKey,value);
+ if(settingsRemoteRef&&!isApplyingSharedSettings)settingsRemoteRef.child(key).set(value).catch(e=>{console.warn('공유 설정 저장 실패',e);setSyncStatus('설정은 이 기기에 저장됐지만 다른 기기 공유에 실패했어요.','동기화 확인 필요');});
+}
+function attachRoom(code){
+ remoteRef=firebase.database().ref('rooms/'+code+'/data');
+ remoteRef.on('value',snap=>{if(!snap.exists())return;isApplyingRemote=true;db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();render();isApplyingRemote=false;setSyncStatus('공동 가계부에 연결되어 있어요. 입력 내용이 자동으로 동기화됩니다.','공유 중');});
+ aliasRemoteRef=firebase.database().ref('rooms/'+code+'/settings/cardAliases');
+ aliasSyncReady=aliasRemoteRef.once('value').then(async snap=>{
+  const shared=snap.exists()?snap.val():{};
+  const validShared=shared&&typeof shared==='object'&&!Array.isArray(shared)?shared:{};
+  // 덮어쓰기 전에 이 기기의 기존 별칭을 먼저 백업한다.
+  backupCardAliases();
+  // 최초 연결 시 기존 공동 별칭도 별도 이력에 보존한다.
+  if(snap.exists()&&Object.keys(validShared).length){
+   await aliasRemoteRef.parent.child('cardAliasesHistory').push({savedAt:new Date().toISOString(),data:validShared,reason:'before-room-merge'});
+  }
+  const merged={...validShared};
+  // 첫 연결 시에는 이 기기에 남아 있는 별칭/카드도 합쳐서 서버의 일부 데이터가 다른 기기 데이터를 지우지 못하게 한다.
+  Object.entries(cardAliases||{}).forEach(([name,cards])=>{
+   const current=normalizeCardAliasCards(merged[name]);
+   const incoming=normalizeCardAliasCards(cards);
+   merged[name]=[...new Set([...current,...incoming])];
+  });
+  cardAliases=merged;
+  localStorage.setItem('moneylog_card_aliases',JSON.stringify(cardAliases));
+  // 원격 별칭을 처음 불러온 직후 설정 행, 입력자 목록, 카드 선택 목록까지 즉시 다시 그린다.
+  renderCardAliasRows();
+  updateDailyCardOptions($('dailyCard').value);
+  return aliasRemoteRef.set(cardAliases);
+ }).then(()=>{
+  // 최초 병합 이후에는 Firebase 스냅샷을 기준으로 동기화한다.
+  // 매번 로컬 데이터를 합치면 삭제한 별칭이 되살아나거나 오래된 기기 값이 최신 값을 덮는다.
+  aliasRemoteRef.on('value',snap=>{
+   if(!snap.exists())return;
+   // 별칭 저장 요청이 진행 중일 때 이전 서버 스냅샷이 입력 중인 새 목록을 덮지 않도록 한다.
+   if(aliasSaveInFlight||aliasDraftDirty)return;
+   const shared=snap.val();
+   if(!shared||typeof shared!=='object'||Array.isArray(shared))return;
+   const normalized={};
+   Object.entries(shared).forEach(([name,cards])=>{
+    const alias=String(name||'').trim(),list=normalizeCardAliasCards(cards);
+    if(alias&&list.length)normalized[alias]=list;
+   });
+   const next=JSON.stringify(normalized);
+   if(next!==JSON.stringify(cardAliases)){
+    backupCardAliases();
+    cardAliases=normalized;
+    localStorage.setItem('moneylog_card_aliases',next);
+    renderCardAliasRows();
+    updateDailyCardOptions($('dailyCard').value);
+   }
+  });
+ }).catch(e=>{console.warn('공유 별칭 동기화 실패',e);$('cardAliasStatus').textContent='카드 별칭 동기화에 실패했어요. Firebase 권한을 확인해 주세요.';});
+ settingsRemoteRef=firebase.database().ref('rooms/'+code+'/settings/preferences');
+ settingsRemoteRef.once('value').then(snap=>{
+  if(snap.exists())applySharedSettings(snap.val());
+  else settingsRemoteRef.set({memberName:$('memberName').value.trim(),stampStyle:selectedStampStyle,stampColor:selectedStampColor});
+  settingsRemoteRef.on('value',next=>{if(next.exists())applySharedSettings(next.val());});
+ }).catch(e=>{console.warn('공유 설정 동기화 실패',e);setSyncStatus('사용자 설정 동기화에 실패했어요. Firebase 권한을 확인해 주세요.','동기화 확인 필요');});
+ localStorage.setItem('moneylog_room_code',code);savedRoom=code;
+ $('inviteArea').classList.remove('hidden');$('inviteArea').textContent='공동 가계부 초대코드: '+code+' · 남편에게 이 코드를 알려주세요.';
+}
+async function createSharedRoom(){try{const user=await ensureFirebase();const code=Array.from({length:10},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');await firebase.database().ref('rooms/'+code+'/members/'+user.uid).set(true);remoteRef=firebase.database().ref('rooms/'+code+'/data');await remoteRef.set(db);attachRoom(code);setSyncStatus('공동 가계부를 만들었어요. 초대코드를 남편에게 공유해 주세요.','공유 중');}catch(e){setSyncStatus(e.message||'공동 가계부 생성에 실패했어요.','연결 실패')}}
+async function joinSharedRoom(){const code=prompt('남편에게 받은 초대코드 10자리를 입력해 주세요.');if(!code)return;const normalized=code.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{10}$/.test(normalized)){alert('초대코드 10자리를 확인해 주세요.');return;}try{const user=await ensureFirebase();await firebase.database().ref('rooms/'+normalized+'/members/'+user.uid).set(true);const ref=firebase.database().ref('rooms/'+normalized+'/data');await ref.transaction(current=>mergeDB(normalizeDb(current||{}),db));const snap=await ref.once('value');db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();attachRoom(normalized);setSyncStatus('공동 가계부에 참여했어요.','공유 중');render();}catch(e){setSyncStatus(e.message||'초대코드 연결에 실패했어요.','연결 실패')}}
+$('saveFirebaseConfig').onclick=async()=>{try{const user=await ensureFirebase();if(savedRoom){const memberRef=firebase.database().ref('rooms/'+savedRoom+'/members/'+user.uid);await memberRef.set(true);remoteRef=firebase.database().ref('rooms/'+savedRoom+'/data');await remoteRef.transaction(current=>mergeDB(normalizeDb(current||{}),db));const snap=await remoteRef.once('value');db=mergeDB(db,normalizeDb(snap.val()||{}));saveLocalOnly();attachRoom(savedRoom);render();}else{setSyncStatus('Firebase 설정을 저장했어요. 이제 공동 가계부를 만들거나 초대코드로 참여하세요.','설정 완료')}}catch(e){setSyncStatus(e.message||'설정에 실패했어요.','연결 실패')}};
+$('createRoom').onclick=createSharedRoom;$('joinRoom').onclick=joinSharedRoom;
+$('memberName').onchange=e=>saveSharedSetting('memberName',e.target.value.trim());
+let cardAliases={};
+try{const savedAliases=JSON.parse(localStorage.getItem('moneylog_card_aliases')||'{}');if(savedAliases&&typeof savedAliases==='object'&&!Array.isArray(savedAliases))cardAliases=savedAliases;}catch(e){console.warn('카드 별칭 데이터 읽기 실패',e)}
+function normalizeCardAliasCards(value){
+ // Firebase RTDB can return a saved array as an object with numeric keys.
+ let source=[];
+ if(Array.isArray(value))source=value;
+ else if(value&&typeof value==='object'){
+  source=Object.keys(value).filter(k=>/^\d+$/.test(k)).sort((a,b)=>Number(a)-Number(b)).map(k=>value[k]);
+  if(!source.length)source=Object.values(value);
+ }else if(value!==undefined&&value!==null)source=[value];
+ return [...new Set(source.flatMap(item=>{
+  if(item&&typeof item==='object')return Object.values(item).map(String);
+  return String(item??'').split(/[,，、;；\r\n]+/);
+ }).flatMap(item=>String(item??'').split(/[,，、;；\r\n]+/)).map(x=>x.trim()).filter(Boolean))];
+}
+const explicitlyRemovedCardAliases=new Set();
+function readCardAliasDraft(){
+ const rows=Array.from($('cardAliasRows').querySelectorAll('.card-alias-row'));
+ const representedOriginals=new Set(rows.map(row=>row.dataset.originalAlias).filter(Boolean));
+ const missingExisting=Object.keys(cardAliases||{}).filter(name=>!representedOriginals.has(name)&&!explicitlyRemovedCardAliases.has(name));
+ if(missingExisting.length)return {error:'기존 별칭 입력 행이 화면에서 누락되어 저장을 중단했어요. 기존 데이터는 유지돼요.'};
+ const next={};
+ const seen=new Set();
+ if(!rows.length&&Object.keys(cardAliases||{}).length)return {error:'별칭 입력 행이 비어 있어 저장을 중단했어요. 기존 별칭은 그대로 유지돼요.'};
+ for(let i=0;i<rows.length;i++){
+  const row=rows[i],nameInput=row.querySelector('.card-alias-name'),cardsInput=row.querySelector('.card-alias-list');
+  if(!nameInput||!cardsInput)return {error:(i+1)+'번째 별칭 행을 읽지 못해 저장을 중단했어요.'};
+  const alias=nameInput.value.trim();
+  const cards=normalizeCardAliasCards(cardsInput.value);
+  if(!alias||!cards.length)return {error:(i+1)+'번째 행의 별칭 이름과 카드 이름을 모두 입력해 주세요.'};
+  const normalized=alias.normalize('NFKC').replace(/[\s　]+/g,'').toLocaleLowerCase();
+  if(seen.has(normalized))return {error:'“'+alias+'” 별칭이 중복됐어요. 별칭 이름을 다르게 입력해 주세요.'};
+  seen.add(normalized);
+  next[alias]=cards;
+ }
+ return {data:next};
+}
+function renderDailyAuthorOptions(selected=''){
+ const select=$('dailyAuthor');if(!select)return;
+ const names=Object.keys(cardAliases);
+ const fallback=$('memberName')?.value.trim()||'';
+ const chosen=selected|| (names.includes(fallback)?fallback:'');
+ const options=[...names];
+ if(chosen&&!options.includes(chosen))options.push(chosen);
+ select.innerHTML='<option value="">입력자 선택</option>'+options.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join('');
+ select.value=chosen;
+}
+function renderCardAliasRows(){
+ const root=$('cardAliasRows');if(!root)return;
+ const entries=Object.entries(cardAliases);
+ root.innerHTML=entries.map(([alias,cards])=>'<div class="card-alias-row" data-original-alias="'+esc(alias)+'" style="display:flex;flex-direction:column;gap:7px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0"><input class="card-alias-name" style="display:block;position:relative;z-index:1;pointer-events:auto;width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit" value="'+esc(alias)+'" placeholder="별칭 (예: 엄마)"><input class="card-alias-list" style="display:block;position:relative;z-index:1;pointer-events:auto;width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit" value="'+esc(normalizeCardAliasCards(cards).join(', '))+'" placeholder="카드 이름 (쉼표로 구분)"><button type="button" class="danger remove-card-alias" style="align-self:flex-end" aria-label="삭제">이 별칭 삭제</button></div>').join('');
+ if(!entries.length)root.innerHTML='<div class="hint">등록된 별칭이 없어요. ‘별칭 추가’를 눌러 등록해 주세요.</div>';
+ renderDailyAuthorOptions($('dailyAuthor')?.value||'');
+}
+function backupCardAliases(){
+ try{
+  const raw=localStorage.getItem('moneylog_card_aliases');
+  if(!raw)return;
+  const parsed=JSON.parse(raw);
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return;
+  const history=JSON.parse(localStorage.getItem('moneylog_card_aliases_history')||'[]');
+  const entry={savedAt:new Date().toISOString(),data:parsed};
+  if(!history.length||JSON.stringify(history[history.length-1].data)!==JSON.stringify(parsed)){
+   history.push(entry);
+   localStorage.setItem('moneylog_card_aliases_history',JSON.stringify(history.slice(-20)));
+  }
+ }catch(e){console.warn('별칭 백업 실패',e)}
+}
+async function restorePreviousCardAliases(){
+ const status=$('cardAliasStatus');
+ const collect=(entry,source,index)=>{
+  const data=entry&&entry.data;
+  if(!data||typeof data!=='object'||Array.isArray(data))return null;
+  const clean={};
+  Object.entries(data).forEach(([name,cards])=>{
+   const alias=String(name||'').trim(),list=normalizeCardAliasCards(cards);
+   if(alias&&list.length)clean[alias]=list;
+  });
+  const aliasCount=Object.keys(clean).length;
+  const cardCount=Object.values(clean).reduce((sum,list)=>sum+list.length,0);
+  return aliasCount?{data:clean,source,index,aliasCount,cardCount,savedAt:entry.savedAt||''}:null;
+ };
+ try{
+  let localHistory=JSON.parse(localStorage.getItem('moneylog_card_aliases_history')||'[]');
+  if(!Array.isArray(localHistory))localHistory=[];
+  const candidates=localHistory.map((entry,index)=>collect(entry,'이 기기',index)).filter(Boolean);
+  let remoteCount=0,remoteError='';
+  if(aliasRemoteRef){
+   try{
+    const snap=await aliasRemoteRef.parent.child('cardAliasesHistory').once('value');
+    const remoteHistory=snap.val()||{};
+    const entries=Array.isArray(remoteHistory)?remoteHistory:Object.values(remoteHistory);
+    remoteCount=entries.length;
+    entries.forEach((entry,index)=>{
+     const candidate=collect(entry,'공동 가계부',index);
+     if(candidate)candidates.push(candidate);
+    });
+   }catch(e){remoteError=e&&e.message?e.message:'공동 백업을 읽지 못했어요.';console.warn('공동 별칭 백업 조회 실패',e)}
+  }
+  const merged={};
+  Object.entries(cardAliases||{}).forEach(([name,cards])=>{
+   const alias=String(name||'').trim(),list=normalizeCardAliasCards(cards);
+   if(alias&&list.length)merged[alias]=[...list];
+  });
+  const beforeAliases=Object.keys(merged).length;
+  const beforeCards=Object.values(merged).reduce((sum,list)=>sum+list.length,0);
+  if(!candidates.length){
+   status.textContent='복구 기록 확인: 이 기기 '+localHistory.length+'개 기록'+(aliasRemoteRef?' · 공동 가계부 '+remoteCount+'개 기록':' · 공동 백업은 연결 후 확인 가능')+'. 추가할 수 있는 백업 별칭이 없습니다.'+(remoteError?' '+remoteError:'');
+   return false;
+  }
+  // 오래된 백업부터 합쳐 현재 설정을 보존하고, 백업에만 있는 별칭/카드만 추가한다.
+  candidates.sort((a,b)=>String(a.savedAt).localeCompare(String(b.savedAt))||a.index-b.index);
+  let addedAliases=0,addedCards=0;
+  candidates.forEach(candidate=>{
+   Object.entries(candidate.data).forEach(([name,cards])=>{
+    if(!merged[name]){merged[name]=[];addedAliases++;}
+    const known=new Set(merged[name].map(card=>String(card).trim().toLocaleLowerCase()));
+    normalizeCardAliasCards(cards).forEach(card=>{
+     const key=String(card).trim().toLocaleLowerCase();
+     if(key&&!known.has(key)){merged[name].push(card);known.add(key);addedCards++;}
+    });
+   });
+  });
+  const afterAliases=Object.keys(merged).length;
+  const afterCards=Object.values(merged).reduce((sum,list)=>sum+list.length,0);
+  if(!addedAliases&&!addedCards){
+   status.textContent='백업 '+candidates.length+'개를 확인했지만 현재 별칭에 추가할 새 항목은 없어요. 기존 설정은 변경하지 않았어요.'+(remoteError?' '+remoteError:'');
+   return false;
+  }
+  const detail='새 별칭 '+addedAliases+'개 · 새 카드 '+addedCards+'개 추가 (별칭 '+beforeAliases+'→'+afterAliases+'개, 카드 '+beforeCards+'→'+afterCards+'개)';
+  if(!window.confirm('백업 기록을 현재 별칭에 합칩니다.\n'+detail+'\n\n현재 등록된 별칭과 카드는 유지됩니다. 계속할까요?'))return false;
+  backupCardAliases();
+  if(aliasRemoteRef){
+   const before=await aliasRemoteRef.once('value');
+   if(before.exists()){
+    const oldData=before.val();
+    if(oldData&&typeof oldData==='object'&&!Array.isArray(oldData)){
+     await aliasRemoteRef.parent.child('cardAliasesHistory').push({savedAt:new Date().toISOString(),data:oldData,reason:'before-merge-restore'});
+    }
+   }
+   await aliasRemoteRef.set(merged);
+  }
+  cardAliases=merged;
+  localStorage.setItem('moneylog_card_aliases',JSON.stringify(merged));
+  renderCardAliasRows();
+  renderDailyAuthorOptions('');
+  updateDailyCardOptions($('dailyCard').value);
+  status.textContent=detail+' · 현재 설정을 보존하며 복구했어요.'+(aliasRemoteRef?' 공동 가계부와 동기화했어요.':' 공동 공유는 연결 후 가능해요.');
+  return true;
+ }catch(e){
+  console.warn('별칭 복구 실패',e);
+  status.textContent='복구 중 오류가 발생했어요: '+(e&&e.message?e.message:'백업 데이터 또는 공동 연결 상태를 확인해 주세요.');
+  return false;
+ }
+}
+async function checkCardAliasStatus(){
+ const button=$('checkCardAliases'),status=$('cardAliasStatus');
+ if(button.disabled)return;
+ button.disabled=true;button.textContent='점검 중…';
+ const countAliases=value=>{
+  if(!value||typeof value!=='object'||Array.isArray(value))return {users:0,cards:0};
+  const entries=Object.entries(value).filter(([name])=>String(name||'').trim());
+  return {users:entries.filter(([,cards])=>normalizeCardAliasCards(cards).length).length,cards:entries.reduce((sum,[,cards])=>sum+normalizeCardAliasCards(cards).length,0)};
+ };
+ const inspectHistory=value=>{
+  const entries=Array.isArray(value)?value:(value&&typeof value==='object'?Object.values(value):[]);
+  const merged={};
+  let validRecords=0;
+  entries.forEach(entry=>{
+   const data=entry&&entry.data;
+   if(!data||typeof data!=='object'||Array.isArray(data))return;
+   let valid=false;
+   Object.entries(data).forEach(([name,cards])=>{
+    const alias=String(name||'').trim(),list=normalizeCardAliasCards(cards);
+    if(!alias||!list.length)return;
+    valid=true;
+    if(!merged[alias])merged[alias]=[];
+    const known=new Set(merged[alias].map(x=>String(x).trim().toLocaleLowerCase()));
+    list.forEach(card=>{const key=String(card).trim().toLocaleLowerCase();if(key&&!known.has(key)){merged[alias].push(card);known.add(key);}});
+   });
+   if(valid)validRecords++;
+  });
+  return {records:entries.length,validRecords,...countAliases(merged)};
+ };
+ try{
+  let localValue={},localError='',localHistory=[];
+  try{localValue=JSON.parse(localStorage.getItem('moneylog_card_aliases')||'{}')}catch(e){localError='기기 저장값 JSON 오류'}
+  try{localHistory=JSON.parse(localStorage.getItem('moneylog_card_aliases_history')||'[]');if(!Array.isArray(localHistory))localHistory=[]}catch(e){localError+=(localError?' · ':'')+'기기 백업 기록 JSON 오류'}
+  const memoryCount=countAliases(cardAliases);
+  const localCount=countAliases(localValue);
+  const localBackup=inspectHistory(localHistory);
+  const rowCount=$('cardAliasRows').querySelectorAll('.card-alias-row').length;
+  let remoteText='Firebase 미연결',remoteBackupText='공동 백업 미확인';
+  if(aliasRemoteRef){
+   try{
+    const snap=await aliasRemoteRef.once('value');
+    const remoteValue=snap.exists()?snap.val():{};
+    const remoteCount=countAliases(remoteValue);
+    const remoteType=Array.isArray(remoteValue)?'배열':(remoteValue&&typeof remoteValue==='object'?'객체':typeof remoteValue);
+    remoteText='Firebase '+remoteCount.users+'명·카드 '+remoteCount.cards+'개 ('+remoteType+')';
+    const historySnap=await aliasRemoteRef.parent.child('cardAliasesHistory').once('value');
+    const remoteBackup=inspectHistory(historySnap.val()||{});
+    remoteBackupText='공동 백업 '+remoteBackup.records+'개 기록·복구 후보 '+remoteBackup.users+'명·카드 '+remoteBackup.cards+'개';
+   }catch(e){remoteText='Firebase 읽기 실패: '+(e&&e.message?e.message:'오류');remoteBackupText='공동 백업 읽기 실패'}
+  }
+  status.textContent='읽기 전용 점검 결과 · 화면 '+rowCount+'명 / 메모리 '+memoryCount.users+'명·카드 '+memoryCount.cards+'개 / 기기 저장 '+localCount.users+'명·카드 '+localCount.cards+'개 / 기기 백업 '+localBackup.records+'개 기록·복구 후보 '+localBackup.users+'명·카드 '+localBackup.cards+'개 / '+remoteText+' / '+remoteBackupText+(localError?' / '+localError:'')+' · 데이터는 변경하지 않았어요.';
+ }catch(e){
+  status.textContent='점검 오류: '+(e&&e.message?e.message:'알 수 없는 오류')+' · 데이터는 변경하지 않았어요.';
+ }finally{
+  button.disabled=false;button.textContent='별칭 상태 점검';
+ }
+}
+async function saveCardAliasRows(showMessage=true){
+ if(aliasSaveInFlight){$('cardAliasStatus').textContent='별칭 저장이 진행 중이에요. 잠시만 기다려 주세요.';return false;}
+ const result=readCardAliasDraft();
+ if(result.error){$('cardAliasStatus').textContent=result.error;return false;}
+ // 저장 직전 독립된 객체로 복사해 화면 재렌더링이나 비동기 작업의 영향을 차단한다.
+ const next={};
+ Object.entries(result.data).forEach(([name,cards])=>{
+  const alias=String(name||'').trim();
+  const list=normalizeCardAliasCards(cards);
+  if(alias&&list.length)next[alias]=list.slice();
+ });
+ const names=Object.keys(next);
+ if(!names.length){$('cardAliasStatus').textContent='저장할 별칭이 없어요. 기존 설정을 유지했어요.';return false;}
+ const serialized=JSON.stringify(next);
+ // 공동 가계부가 연결된 경우 초기 서버 병합이 끝난 뒤 저장해 오래된 서버값이 새 별칭을 덮지 못하게 한다.
+ if(savedRoom && $('firebaseConfig').value.trim()){
+  try{
+   if(!aliasRemoteRef){await ensureFirebase();attachRoom(savedRoom);}
+   await aliasSyncReady;
+  }catch(e){$('cardAliasStatus').textContent='공동 가계부 연결을 확인하지 못해 저장을 중단했어요. 기존 설정은 유지돼요. '+(e.message||'');return false;}
+ }
+ const previousLocal=localStorage.getItem('moneylog_card_aliases');
+ try{
+  // localStorage 왕복 검증을 통과하기 전에는 화면 메모리와 원격 데이터를 변경하지 않는다.
+  localStorage.setItem('moneylog_card_aliases',serialized);
+  const verified=JSON.parse(localStorage.getItem('moneylog_card_aliases')||'{}');
+  const verifiedNames=Object.keys(verified||{});
+  const valid=verifiedNames.length===names.length&&names.every(name=>
+   Object.prototype.hasOwnProperty.call(verified,name)&&
+   JSON.stringify(normalizeCardAliasCards(verified[name]))===JSON.stringify(next[name])
+  );
+  if(!valid)throw new Error('저장 후 다시 읽은 별칭 개수가 일치하지 않아요.');
+ }catch(e){
+  try{if(previousLocal===null)localStorage.removeItem('moneylog_card_aliases');else localStorage.setItem('moneylog_card_aliases',previousLocal);}catch(rollbackError){}
+  $('cardAliasStatus').textContent='기기 저장 검증에 실패했어요. 기존 설정은 유지했어요. '+(e.message||'');
+  return false;
+ }
+ backupCardAliases();
+ aliasSaveInFlight=true;
+ cardAliases=JSON.parse(serialized);
+ explicitlyRemovedCardAliases.clear();
+ renderCardAliasRows();
+ updateDailyCardOptions($('dailyCard').value);
+ try{
+  if(aliasRemoteRef){
+   const previous=await aliasRemoteRef.once('value');
+   if(previous.exists()){
+    const oldData=previous.val();
+    if(oldData&&typeof oldData==='object'&&!Array.isArray(oldData)){
+     await aliasRemoteRef.parent.child('cardAliasesHistory').push({savedAt:new Date().toISOString(),data:oldData});
+    }
+   }
+   await aliasRemoteRef.set(next);
+   // set() 완료만으로 저장을 확정하지 않고 서버에서 다시 읽어 별칭 전체가 일치하는지 검증한다.
+   const confirmedSnap=await aliasRemoteRef.once('value');
+   const confirmedRaw=confirmedSnap.val();
+   const confirmed={};
+   if(confirmedRaw&&typeof confirmedRaw==='object'&&!Array.isArray(confirmedRaw)){
+    Object.entries(confirmedRaw).forEach(([name,cards])=>{
+     const alias=String(name||'').trim(),list=normalizeCardAliasCards(cards);
+     if(alias&&list.length)confirmed[alias]=list;
+    });
+   }
+   const sortAliases=value=>Object.fromEntries(Object.keys(value).sort().map(key=>[key,normalizeCardAliasCards(value[key])]));
+   if(JSON.stringify(sortAliases(confirmed))!==JSON.stringify(sortAliases(next))){
+    throw new Error('Firebase 재확인 결과가 입력한 별칭 목록과 달라요. 화면을 유지하고 다시 덮어쓰지 않았어요.');
+   }
+   if(showMessage)$('cardAliasStatus').textContent='별칭 '+names.length+'개를 기기와 Firebase에서 모두 재확인했어요.';
+  }else if(showMessage){
+   $('cardAliasStatus').textContent='별칭 '+names.length+'개를 기기에 저장하고 다시 읽어 확인했어요. 공동 가계부 연결 시 기기 간 공유가 가능해요.';
+  }
+  aliasDraftDirty=false;
+  return true;
+ }catch(e){
+  console.warn('공유 별칭 저장 실패',e);
+  if(showMessage)$('cardAliasStatus').textContent='별칭 '+names.length+'개는 이 기기에 저장·확인했지만 공동 공유는 실패했어요. 연결 상태를 확인해야 해요.';
+  return false;
+ }finally{
+  aliasSaveInFlight=false;
+  renderCardAliasRows();
+  renderDailyAuthorOptions($('dailyAuthor').value||'');
+  updateDailyCardOptions($('dailyCard').value);
+ }
+}
+function updateDailyCardOptions(selected=''){
+ const select=$('dailyCard'),payment=$('dailyPayment').value,alias=$('dailyAuthor').value.trim();
+ if(payment!=='신용카드'){select.classList.add('hidden');select.replaceChildren(new Option('카드 선택',''));return;}
+ select.classList.remove('hidden');
+ if(!alias){select.replaceChildren(new Option('먼저 입력자를 선택해 주세요',''));return;}
+ const normAlias=value=>String(value||'').normalize('NFKC').replace(/[\s　]+/g,'').toLocaleLowerCase();
+ const key=Object.keys(cardAliases||{}).find(name=>normAlias(name)===normAlias(alias));
+ const uniqueCards=normalizeCardAliasCards(key===undefined?[]:cardAliases[key]);
+ select.replaceChildren(new Option(uniqueCards.length?'카드 선택':alias+' 별칭의 카드 미등록',''));
+ uniqueCards.forEach(card=>select.add(new Option(card,card)));
+ select.value=uniqueCards.includes(selected)?selected:'';
+}
+$('addCardAlias').onclick=()=>{
+ aliasDraftDirty=true;
+ const root=$('cardAliasRows');
+ root.querySelector('.hint')?.remove();
+ const row=document.createElement('div');row.className='card-alias-row';
+ row.style.cssText='display:flex;flex-direction:column;gap:7px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0';
+ row.innerHTML='<input class="card-alias-name" style="display:block;position:relative;z-index:1;pointer-events:auto;width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit" placeholder="별칭 (예: 엄마)"><input class="card-alias-list" style="display:block;position:relative;z-index:1;pointer-events:auto;width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit" placeholder="카드 이름 (쉼표로 구분)"><button type="button" class="danger remove-card-alias" style="align-self:flex-end" aria-label="삭제">이 별칭 삭제</button>';
+ root.append(row);row.querySelector('.card-alias-name').focus();
+};
+$('cardAliasRows').addEventListener('click',e=>{
+ const btn=e.target.closest('.remove-card-alias');if(!btn)return;
+ aliasDraftDirty=true;
+ const row=btn.closest('.card-alias-row');
+ if(row?.dataset.originalAlias)explicitlyRemovedCardAliases.add(row.dataset.originalAlias);
+ row.remove();
+ const remaining=Array.from($('cardAliasRows').querySelectorAll('.card-alias-row'));
+ if(!remaining.length)$('cardAliasRows').innerHTML='<div class="hint">등록된 별칭이 없어요. ‘별칭 추가’를 눌러 등록해 주세요.</div>';
+ $('cardAliasStatus').textContent='삭제 대기 중이에요. ‘별칭 저장’을 눌러야 실제로 반영돼요. 저장 전에는 기존 별칭이 유지돼요.';
+});
+$('cardAliasRows').addEventListener('input',()=>{aliasDraftDirty=true;});
+$('cardAliasRows').addEventListener('change',()=>{aliasDraftDirty=true;});
+$('saveCardAliases').onclick=()=>saveCardAliasRows(true);
+$('restoreCardAliases').onclick=restorePreviousCardAliases;
+$('checkCardAliases').onclick=checkCardAliasStatus;
+$('dailyPayment').onchange=()=>updateDailyCardOptions();
+$('dailyAuthor').addEventListener('change',()=>updateDailyCardOptions());
+$('memberName').addEventListener('input',()=>{if(!$('dailyAuthor').value.trim())updateDailyCardOptions();});
+renderCardAliasRows();
+
+if(savedRoom)$('inviteArea').textContent='저장된 초대코드: '+savedRoom+' · Firebase 설정을 저장하면 자동 재연결할 수 있어요.';
+
+const localDateString=(date=new Date())=>{const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d};
+const monthNow=localDateString().slice(0,7); $('month').value=monthNow;
+function getMonth(){let m=$('month').value||monthNow;if(!db[m])db[m]={income:[],expense:[],transfer:[],assets:[],dailyTransactions:[]};if(!db[m].transfer)db[m].transfer=[];if(!db[m].assets)db[m].assets=[];if(!db[m].dailyTransactions)db[m].dailyTransactions=[];return db[m]}
+function persist(){
+ db=normalizeDb(db);saveLocalOnly();
+ if(remoteRef&&!isApplyingRemote){remoteRef.transaction(current=>mergeDB(normalizeDb(current||{}),db)).then(result=>{if(result.committed){db=mergeDB(db,normalizeDb(result.snapshot.val()||{}));saveLocalOnly();render();}}).catch(e=>setSyncStatus('온라인 저장에 실패했어요: '+e.message,'동기화 오류'));}
+}
+function autoCat(name){for(const [re,cat] of mapRules)if(re.test(name))return cat;return '기타'}
+function classifyType(name){return /저축|투자|이체/.test(name)?'transfer':'expense'}
+function render(){
+ const m=getMonth(), inc=m.dailyTransactions.filter(x=>x.type==='income'&&!x.deletedAt).reduce((s,x)=>s+(Number(x.amount)||0),0), exp=m.dailyTransactions.filter(x=>x.type==='expense'&&!x.deletedAt).reduce((s,x)=>s+(Number(x.amount)||0),0);
+ $('incomeTotal').textContent=fmt(inc);$('expenseTotal').textContent=fmt(exp);$('balanceTotal').textContent=fmt(inc-exp);
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.type===currentType));
+ const items=m[currentType].filter(x=>!x.deletedAt); $('entryList').innerHTML='';
+ items.forEach((it,i)=>{const d=document.createElement('div');d.className='item';d.innerHTML=`<div class="itemtop"><input class="editname" value="${esc(it.name)}" aria-label="항목명"><input class="amount" type="number" min="0" value="${it.amount}" aria-label="금액"><button class="danger">삭제</button></div><div class="hint">입력자: ${esc(it.author||'기존 내역')}</div><div class="itemsub"><label>대분류</label><select class="parent">${(currentType==='income'?defaultCats.income:defaultCats.expense.concat(['저축·투자','기타'])).map(c=>`<option ${c===it.category?'selected':''}>${c}</option>`).join('')}</select></div>`;
+ d.querySelector('.editname').onchange=e=>{it.name=e.target.value;it.updatedAt=Date.now();persist();renderBreakdown()};d.querySelector('.amount').onchange=e=>{it.amount=Number(e.target.value)||0;it.updatedAt=Date.now();persist();render()};d.querySelector('.parent').onchange=e=>{it.category=e.target.value;it.updatedAt=Date.now();persist();renderBreakdown()};d.querySelector('button').onclick=()=>{it.deletedAt=Date.now();it.updatedAt=it.deletedAt;persist();render()};$('entryList').append(d)});
+ renderBreakdown();renderDashboard();renderAssets();renderStampPicker();renderDailyCalendar();renderDailyDetails();drawTrend();
+}
+let assetType='투자';
+const assetCategories={투자:['평가금액','배당금','예수금'],저축:['적금','예금']};
+function renderDashboard(){
+ const m=getMonth(), sum=cat=>m.assets.filter(x=>!x.deletedAt&&x.category===cat).reduce((s,x)=>s+(Number(x.amount)||0),0);
+ const valuation=sum('평가금액'), cash=sum('예수금'), savings=sum('적금'), deposit=sum('예금');
+ const selectedMonth=$('month').value||monthNow, dividend=Object.entries(db).filter(([month])=>month<=selectedMonth).reduce((total,[,record])=>total+(record.assets||[]).filter(x=>!x.deletedAt&&x.category==='배당금').reduce((s,x)=>s+(Number(x.amount)||0),0),0);
+ const income=m.dailyTransactions.filter(x=>x.type==='income'&&!x.deletedAt).reduce((s,x)=>s+(Number(x.amount)||0),0), expense=m.dailyTransactions.filter(x=>x.type==='expense'&&!x.deletedAt).reduce((s,x)=>s+(Number(x.amount)||0),0);
+ $('dashboardMonth').textContent=$('month').value||monthNow;
+ $('dashTotalAssets').textContent=fmt(valuation+cash+savings+deposit);
+ $('dashValuation').textContent=fmt(valuation);$('dashDividend').textContent=fmt(dividend);$('dashCash').textContent=fmt(cash);$('dashSavings').textContent=fmt(savings);$('dashDeposit').textContent=fmt(deposit);
+ $('dashIncome').textContent=fmt(income);$('dashExpense').textContent=fmt(expense);$('dashBalance').textContent=fmt(income-expense);
+}
+function renderAssets(){
+ const arr=getMonth().assets;const list=$('assetList');list.innerHTML='';
+ const visible=arr.map((x,i)=>({...x,_index:i})).filter(x=>!x.deletedAt).filter(x=>assetType==='투자'?['평가금액','배당금','예수금'].includes(x.category):['적금','예금'].includes(x.category));
+ if(!visible.length){list.innerHTML='<div class="hint" style="padding:12px 2px">아직 등록된 투자·저축 내역이 없어요.</div>';return;}
+ visible.forEach(it=>{const d=document.createElement('div');d.className='item';d.innerHTML=`<div class="itemtop"><input class="editname" value="${esc(it.name)}"><input class="amount" type="number" min="0" value="${Number(it.amount)||0}"><button class="danger">삭제</button></div><div class="itemsub"><label>자산 구분</label><select class="parent">${assetCategories[assetType].map(c=>`<option ${c===it.category?'selected':''}>${c}</option>`).join('')}</select><span class="hint" style="align-self:center">${esc(it.author||'기존 내역')}</span></div>`;
+ d.querySelector('.editname').onchange=e=>{arr[it._index].name=e.target.value;arr[it._index].updatedAt=Date.now();persist();renderDashboard()};d.querySelector('.amount').onchange=e=>{arr[it._index].amount=Number(e.target.value)||0;arr[it._index].updatedAt=Date.now();persist();renderDashboard();drawTrend()};d.querySelector('.parent').onchange=e=>{arr[it._index].category=e.target.value;arr[it._index].updatedAt=Date.now();persist();render()};d.querySelector('button').onclick=()=>{arr[it._index].deletedAt=Date.now();arr[it._index].updatedAt=arr[it._index].deletedAt;persist();render()};list.append(d)});
+}
+document.querySelectorAll('[data-asset-type]').forEach(b=>b.onclick=()=>{assetType=b.dataset.assetType;document.querySelectorAll('[data-asset-type]').forEach(x=>x.classList.toggle('active',x===b));$('assetCategory').innerHTML=assetCategories[assetType].map(c=>`<option>${c}</option>`).join('');renderAssets()});
+$('addAsset').onclick=()=>{const name=$('assetName').value.trim()||$('assetCategory').value;const amount=Number($('assetAmount').value)||0;if(!amount){alert('금액을 입력해 주세요.');return;}const now=Date.now();getMonth().assets.push({name,amount,category:$('assetCategory').value,author:$('memberName').value.trim()||'미지정',createdAt:now,updatedAt:now});$('assetName').value='';$('assetAmount').value='';persist();render()};
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderBreakdown(){
+ const el=$('categoryBreakdown');if(!$('showCats').checked){el.classList.add('hidden');return}el.classList.remove('hidden');
+ const arr=getMonth()[currentType].filter(x=>!x.deletedAt), sums={};arr.forEach(x=>sums[x.category]=(sums[x.category]||0)+x.amount);
+ const max=Math.max(1,...Object.values(sums));el.innerHTML=Object.entries(sums).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="catline"><span>${esc(c)}</span><div class="barbg"><div class="barfill" style="width:${v/max*100}%"></div></div><b>${fmt(v)}</b></div>`).join('')||'<div class="hint">아직 입력된 항목이 없어요.</div>';
+}
+function addCurrent(){const m=getMonth(),now=Date.now();m[currentType].push({name:'새 항목',amount:0,category:currentType==='income'?'기타 수입':'기타',author:$('memberName').value.trim()||'미지정',createdAt:now,updatedAt:now});persist();render()}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{currentType=b.dataset.type;render()});
+$('month').onchange=()=>{selectedDailyDate=($('month').value||monthNow)+'-01';$('dailyDate').value=selectedDailyDate;render()};$('showCats').onchange=renderBreakdown;$('addEntry').onclick=addCurrent;$('saveMonth').onclick=()=>{persist();alert('저장했어요!')};
+let selectedDailyDate=monthNow+'-01',editingDailyId=null,calendarMonth=monthNow;
+function dailyRows(){return getMonth().dailyTransactions.filter(t=>!t.deletedAt)}
+const stampStyles=[{id:'sprout',name:'새싹',icon:'🌱'},{id:'crown',name:'왕관',icon:'♛'},{id:'sun',name:'햇살',icon:'☀'},{id:'pig',name:'저금통',icon:'🐷'},{id:'home',name:'우리집',icon:'⌂'},{id:'leaf',name:'초록잎',icon:'❧'}];
+let selectedStampStyle=localStorage.getItem('moneylog_stamp_style')||'sprout';
+const stampColors=[
+ {id:'blue',name:'파랑',border:'#2874c7',bg:'#f3f8ff',ink:'#2165b2'},
+ {id:'pink',name:'분홍',border:'#d66b91',bg:'#fff3f7',ink:'#b84d76'},
+ {id:'mint',name:'민트',border:'#36a58b',bg:'#effbf7',ink:'#21836d'},
+ {id:'purple',name:'보라',border:'#9272c8',bg:'#f7f2ff',ink:'#7552ad'},
+ {id:'orange',name:'주황',border:'#d58a38',bg:'#fff8ed',ink:'#b56c20'},
+ {id:'brown',name:'브라운',border:'#98765e',bg:'#faf5ef',ink:'#79583f'}
+];
+let selectedStampColor=localStorage.getItem('moneylog_stamp_color')||'blue';
+function currentStampColor(){return stampColors.find(c=>c.id===selectedStampColor)||stampColors[0]}
+function stampColorVars(colorId=selectedStampColor){const c=stampColors.find(x=>x.id===colorId)||stampColors[0];return '--stamp-border:'+c.border+';--stamp-bg:'+c.bg+';--stamp-ink:'+c.ink}
+function stampMarkup(id,colorId=selectedStampColor){
+ const drawings={
+  sprout:'<path d="M16 31c-1-9 0-17 2-24M17 22C8 22 5 17 5 10c7-1 12 2 13 9M18 17c1-8 6-12 14-12 0 8-4 13-14 15M9 34h20"/>',
+  crown:'<path d="M5 13l7 7 6-12 6 12 7-7-3 19H8L5 13zM9 36h20"/>',
+  sun:'<circle cx="18" cy="18" r="8"/><path d="M18 3v5M18 28v5M3 18h5M28 18h5M7 7l4 4M25 25l4 4M29 7l-4 4M11 25l-4 4"/>',
+  pig:'<path d="M7 16c2-7 20-9 24 0l3 1v9l-5 2-2 5H13l-2-5-5-2v-9l4-1zM12 12L9 7l8 2M25 12l4-5 1 8M15 21h.5M26 21h.5M17 28h7M13 33v3M27 33v3"/>',
+  home:'<path d="M4 17L18 5l14 12M8 15v18h20V15M15 33V22h7v11M12 18h.5M24 18h.5"/>',
+  leaf:'<path d="M7 29C7 13 17 5 31 5c0 15-7 26-22 27M8 31c7-8 13-13 21-20M17 24l-1-8M23 18l7 1"/>'
+ };
+ const art='<svg viewBox="0 0 36 40" aria-hidden="true" focusable="false"><g fill="none" stroke="'+(stampColors.find(c=>c.id===colorId)||stampColors[0]).ink+'" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">'+(drawings[id]||drawings.sprout)+'</g></svg>';
+ return '<span class="stamp-icon">'+art+'</span><span class="stamp-words">무지출<br>데이</span>';
+}
+function renderStampPicker(){
+ const root=$('stampOptions');if(!root)return;
+ root.innerHTML=stampStyles.map(st=>'<button type="button" class="stamp-option '+(selectedStampStyle===st.id?'active':'')+'" data-stamp="'+st.id+'"><span class="stamp-preview" style="'+stampColorVars()+'">'+stampMarkup(st.id)+'</span><span>'+st.name+'</span></button>').join('');
+ root.querySelectorAll('[data-stamp]').forEach(b=>b.onclick=()=>{selectedStampStyle=b.dataset.stamp;saveSharedSetting('stampStyle',selectedStampStyle);renderStampPicker();renderDailyCalendar();});
+ const colors=$('stampColorOptions');
+ if(colors){colors.innerHTML=stampColors.map(c=>'<button type="button" class="stamp-color-option '+(selectedStampColor===c.id?'active':'')+'" data-stamp-color="'+c.id+'" style="--stamp-border:'+c.border+';--stamp-bg:'+c.bg+';--stamp-ink:'+c.ink+'"><span class="swatch"></span><span>'+c.name+'</span></button>').join('');
+ colors.querySelectorAll('[data-stamp-color]').forEach(b=>b.onclick=()=>{selectedStampColor=b.dataset.stampColor;saveSharedSetting('stampColor',selectedStampColor);renderStampPicker();renderDailyCalendar();});}
+}
+function renderDailyCalendar(){
+ const month=$('month').value||monthNow;if(!selectedDailyDate.startsWith(month))selectedDailyDate=month+'-01';
+ const [yy,mm]=month.split('-').map(Number),start=new Date(yy,mm-1,1).getDay(),days=new Date(yy,mm,0).getDate();calendarMonth=month;$('calendarTitle').textContent=yy+'년 '+mm+'월';
+ let html=['일','월','화','수','목','금','토'].map(x=>'<div class="daily-weekday">'+x+'</div>').join('');const sums={};
+ dailyRows().forEach(t=>{sums[t.date]??={income:0,expense:0};sums[t.date][t.type]=(sums[t.date][t.type]||0)+(Number(t.amount)||0)});
+ const monthData=getMonth(),stamps=monthData.noSpendStampDates||[],stampSettings=monthData.noSpendStampSettings||(monthData.noSpendStampSettings={});let migrated=false;stamps.forEach(date=>{if(!stampSettings[date]){stampSettings[date]={style:selectedStampStyle,color:selectedStampColor};migrated=true;}});if(migrated)persist();let spendDays=0;
+ for(let d=1;d<=days;d++){const date=month+'-'+String(d).padStart(2,'0'),v=sums[date]||{income:0,expense:0};if(v.expense>0)spendDays++;}
+ $('noSpendCount').textContent=stamps.length+'일';$('spendDayCount').textContent=spendDays+'일';$('countedDayCount').textContent=(stamps.length+spendDays)+'일';
+ for(let i=0;i<start;i++)html+='<div class="daily-day empty"></div>';
+ for(let d=1;d<=days;d++){const date=month+'-'+String(d).padStart(2,'0'),v=sums[date]||{income:0,expense:0},stamped=stamps.includes(date);html+=`<button type="button" class="daily-day ${selectedDailyDate===date?'selected':''} ${date===localDateString()?'today':''} ${stamped?'no-spend':''}" data-date="${date}"><span class="daynum">${d}</span>${v.expense?'<span class="dayexpense">-'+fmt(v.expense)+'</span>':''}${v.income?'<span class="dayincome">+'+fmt(v.income)+'</span>':''}${stamped?'<span class="no-spend-stamp" style="'+stampColorVars((stampSettings[date]||{}).color)+'">'+stampMarkup((stampSettings[date]||{}).style||selectedStampStyle,(stampSettings[date]||{}).color)+'</span>':''}</button>`;}
+ $('dailyCalendar').innerHTML=html;$('dailyCalendar').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{selectedDailyDate=b.dataset.date;$('dailyDate').value=selectedDailyDate;renderDailyCalendar();renderDailyDetails();renderStampAction();});
+ if(!$('stampAction')){const a=document.createElement('button');a.id='stampAction';a.type='button';a.className='stamp-action';$('dailyCalendar').after(a);a.onclick=toggleNoSpendStamp;}
+ renderStampAction();
+}
+function renderStampAction(){const b=$('stampAction');if(!b)return;const m=getMonth(),stamps=m.noSpendStampDates||[],has=stamps.includes(selectedDailyDate),hasExpense=dailyRows().some(t=>t.date===selectedDailyDate&&t.type==='expense');b.textContent=has?'도장 취소하기':'선택한 날짜에 무지출데이 도장 찍기';b.disabled=!has&&hasExpense;if(!has&&hasExpense)b.textContent='지출 내역이 있어 도장을 찍을 수 없어요';}
+function toggleNoSpendStamp(){const m=getMonth(),stamps=m.noSpendStampDates||[],settings=m.noSpendStampSettings||(m.noSpendStampSettings={}),i=stamps.indexOf(selectedDailyDate);if(i>=0){stamps.splice(i,1);delete settings[selectedDailyDate];}else{if(dailyRows().some(t=>t.date===selectedDailyDate&&t.type==='expense'))return;stamps.push(selectedDailyDate);settings[selectedDailyDate]={style:selectedStampStyle,color:selectedStampColor};}m.noSpendStampDates=stamps;m.noSpendStampSettings=settings;persist();renderDailyCalendar();}
+function renderDailyDetails(){
+ const rows=dailyRows().filter(t=>t.date===selectedDailyDate).sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));$('dailyDetailsTitle').textContent=selectedDailyDate+' 거래 내역';$('selectedDateLabel').textContent=selectedDailyDate;
+ $('dailyDetailsTotal').textContent=fmt(rows.reduce((s,t)=>s+(t.type==='income'?1:-1)*(Number(t.amount)||0),0));const el=$('dailyDetails');el.innerHTML='';
+ if(!rows.length){el.innerHTML='<div class="hint" style="padding:12px 2px">이 날짜에 등록된 상세 거래가 없어요.</div>';return}
+ rows.forEach(t=>{const d=document.createElement('div');d.className='daily-details-item';d.innerHTML=`<div class="daily-details-head"><strong>${esc(t.name)}</strong><b style="color:${t.type==='income'?'var(--green)':'var(--red)'}">${t.type==='income'?'+':'−'}${fmt(t.amount)}</b></div><div class="daily-details-meta">${t.type==='income'?'수입':'지출'} · ${esc(t.category||'기타')} · ${esc(t.paymentMethod||'결제수단 미입력')}${t.cardName?' · '+esc(t.cardName):''} · ${esc(t.author||'입력자 미입력')}${t.memo?' · 메모: '+esc(t.memo):''}</div><div class="daily-details-actions"><button class="soft">수정</button><button class="danger">삭제</button></div>`;
+ d.querySelector('.soft').onclick=()=>editDaily(t.id);d.querySelector('.danger').onclick=()=>deleteDaily(t.id);el.append(d)});
+}
+function clearDailyForm(){editingDailyId=null;$('dailyType').value='expense';$('dailyAmount').value='';$('dailyName').value='';$('dailyCategory').value='식비';$('dailyPayment').value='';$('dailyCard').value='';$('dailyCard').classList.add('hidden');renderDailyAuthorOptions('');$('dailyMemo').value='';$('dailyFormTitle').textContent='거래 직접 입력';$('saveDaily').textContent='거래 추가';$('cancelDailyEdit').classList.add('hidden')}
+function editDaily(id){const t=dailyRows().find(x=>x.id===id);if(!t)return;editingDailyId=id;$('dailyDate').value=t.date;$('dailyType').value=t.type;$('dailyAmount').value=t.amount;$('dailyName').value=t.name;$('dailyCategory').value=t.category||'기타';$('dailyPayment').value=t.paymentMethod||'';renderDailyAuthorOptions(t.author||'');updateDailyCardOptions(t.cardName||'');$('dailyMemo').value=t.memo||'';$('dailyFormTitle').textContent='거래 수정';$('saveDaily').textContent='수정 내용 저장';$('cancelDailyEdit').classList.remove('hidden')}
+function deleteDaily(id){if(!confirm('이 거래를 삭제할까요?'))return;const t=dailyRows().find(x=>x.id===id);if(t){t.deletedAt=Date.now();t.updatedAt=t.deletedAt;persist();render()}}
+$('saveDaily').onclick=()=>{const date=$('dailyDate').value,rawAmount=$('dailyAmount').value.replace(/[\s,₩원]/g,''),amount=Number(rawAmount),name=$('dailyName').value.trim();if(!date||date.slice(0,7)!==$('month').value){alert('선택한 월의 날짜를 입력해 주세요.');return}if(!Number.isSafeInteger(amount)||amount<=0){alert('금액은 1원 이상의 정수로 입력해 주세요.');return}if(!name){alert('사용처 또는 상세 내용을 입력해 주세요.');return}
+ const data={date,type:$('dailyType').value,amount,name,category:$('dailyCategory').value,paymentMethod:$('dailyPayment').value,cardName:$('dailyPayment').value==='신용카드'?$('dailyCard').value:'',author:$('dailyAuthor').value.trim()||$('memberName').value.trim()||'미지정',memo:$('dailyMemo').value.trim(),updatedAt:Date.now()};
+ if(editingDailyId){const t=dailyRows().find(x=>x.id===editingDailyId);if(t)Object.assign(t,data)}else getMonth().dailyTransactions.push({id:makeId(),...data,createdAt:Date.now()});
+ selectedDailyDate=date;persist();clearDailyForm();$('dailyDate').value=date;render()};
+$('cancelDailyEdit').onclick=()=>{clearDailyForm();$('dailyDate').value=selectedDailyDate};
+$('dailyDate').onchange=e=>{if(e.target.value){selectedDailyDate=e.target.value;renderDailyCalendar();renderDailyDetails()}};
+function moveCalendarMonth(delta){const d=new Date(calendarMonth+'-01T00:00:00');d.setMonth(d.getMonth()+delta);const m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');$('month').value=m;selectedDailyDate=m+'-01';$('dailyDate').value=selectedDailyDate;render()}
+$('prevCalendarMonth').onclick=()=>moveCalendarMonth(-1);$('nextCalendarMonth').onclick=()=>moveCalendarMonth(1);
+$('dailyDate').value=selectedDailyDate;renderDailyAuthorOptions('');
+function drawTrend(){
+ const canvas=$('trendChart'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
+ const count=Number($('trendMonths').value)||6,kind=$('trendType').value;
+ const monthHas=m=>kind==='assets'?(db[m]?.assets||[]).some(x=>!x.deletedAt):((db[m]?.dailyTransactions||[]).some(t=>t.type===kind&&!t.deletedAt));
+ const monthsWithData=Object.keys(db).filter(m=>/^\d{4}-\d{2}$/.test(m)&&monthHas(m)).sort();
+ const endMonth=monthsWithData.length?monthsWithData[monthsWithData.length-1]:($('month').value||monthNow),end=new Date(endMonth+'-01T00:00:00'),months=[];
+ for(let i=count-1;i>=0;i--){const d=new Date(end.getFullYear(),end.getMonth()-i,1);months.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
+ const source=m=>kind==='assets'?(db[m]?.assets||[]).filter(x=>!x.deletedAt):(db[m]?.dailyTransactions||[]).filter(t=>t.type===kind&&!t.deletedAt);
+ const allCats=[...new Set(months.flatMap(m=>source(m).map(x=>x.category||'기타')))].sort();
+ const filter=$('trendCategories'),previouslySelected=new Set([...filter.querySelectorAll('input:checked')].map(x=>x.value)),isFirstRender=!filter.dataset.initialized;
+ filter.innerHTML=allCats.map(c=>`<label class="trend-cat"><input type="checkbox" value="${esc(c)}" ${isFirstRender||previouslySelected.has(c)?'checked':''}>${esc(c)}</label>`).join('');filter.dataset.initialized='1';filter.querySelectorAll('input').forEach(input=>input.onchange=drawTrend);
+ const selected=[...filter.querySelectorAll('input:checked')].map(x=>x.value),cats=allCats.filter(c=>selected.includes(c));
+ const colors=['#4568e8','#159b72','#e58b3c','#a16add','#e35b67','#299bb4','#8b9a36','#d16b9a','#65758b','#b28a42'];
+ const vals=cats.map(c=>months.map(m=>source(m).filter(x=>(x.category||'기타')===c).reduce((sum,x)=>sum+(Number(x.amount)||0),0)));
+ const max=Math.max(10000,...vals.flat());ctx.strokeStyle='#e7eaf0';ctx.fillStyle='#7b8496';ctx.font='11px sans-serif';ctx.textAlign='right';
+ for(let j=0;j<=4;j++){let y=16+(h-48)*j/4;ctx.beginPath();ctx.moveTo(42,y);ctx.lineTo(w-12,y);ctx.stroke();ctx.fillText(Math.round(max*(4-j)/4/10000)+'만',36,y+4);}
+ months.forEach((m,i)=>{let x=48+i*(w-70)/Math.max(1,months.length-1);ctx.textAlign='center';ctx.fillText(m.slice(5),x,h-12)});
+ vals.forEach((a,k)=>{const color=colors[k%colors.length];ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();a.forEach((v,i)=>{let x=48+i*(w-70)/Math.max(1,months.length-1),y=16+(h-48)*(1-v/max);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();a.forEach((v,i)=>{let x=48+i*(w-70)/Math.max(1,months.length-1),y=16+(h-48)*(1-v/max);ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill()})});
+ $('trendLegend').innerHTML=cats.map((c,i)=>`<span style="display:inline-block;margin:5px 10px 0 0"><b style="color:${colors[i%colors.length]}">●</b> ${esc(c)}</span>`).join('')||(allCats.length?'선택한 카테고리가 없어요.':'입력된 내역이 쌓이면 추이를 볼 수 있어요.');
+}
+$('trendType').onchange=()=>{ $('trendCategories').dataset.initialized='';drawTrend()};
+$('trendSelectAll').onclick=()=>{$('trendCategories').querySelectorAll('input').forEach(x=>x.checked=true);drawTrend()};
+$('trendClearAll').onclick=()=>{$('trendCategories').querySelectorAll('input').forEach(x=>x.checked=false);drawTrend()};
+$('trendMonths').onchange=drawTrend;
+$('imageFile').onchange=async e=>{
+ const files=[...e.target.files];if(!files.length)return;
+ try{
+  if(!window.Tesseract)throw Error('문자인식 모듈을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
+  const keyOf=x=>String(x.name).replace(/\s/g,'').toLowerCase()+'|'+Number(x.amount)+'|'+(x.type||'expense');
+  const seen=new Set(pending.map(keyOf));
+  let added=0,failed=0;
+  for(let i=0;i<files.length;i++){
+   $('ocrProgress').textContent=`${i+1}/${files.length}장 인식 중…`;
+   try{
+    const result=await Tesseract.recognize(files[i],'kor+eng',{
+     logger:m=>{
+      if(m.status==='recognizing text'){
+       $('ocrProgress').textContent=`${i+1}/${files.length}장 문자 인식 중… ${Math.round((m.progress||0)*100)}%`;
+      }
+     }
+    });
+    const rows=parseOCR(result.data.text);
+    for(const row of rows){
+     const key=keyOf(row);
+     if(!seen.has(key)){pending.push(row);seen.add(key);added++;}
+    }
+   }catch(err){failed++;}
+  }
+  if(pending.length)renderPending();
+  if(!added && !pending.length){
+   $('ocrProgress').textContent='인식된 항목이 없어요. 글자와 금액이 선명하게 보이도록 다시 캡처해 주세요.';
+  }else{
+   $('ocrProgress').textContent=`${files.length}장 처리 완료 · 새 항목 ${added}개${failed?' · 인식 실패 '+failed+'장':''}${added===0?' · 중복 항목은 제외했어요.':''} 결과를 확인해 주세요.`;
+  }
+ }catch(err){$('ocrProgress').textContent=err.message||'인식에 실패했어요.'}
+ e.target.value='';
+};
+function parseOCR(text){
+ const lines=text.split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean),out=[];
+ for(const line of lines){
+  const match=line.match(/(.+?)\s*([0-9][0-9,]{2,})\s*원?/);if(!match)continue;
+  let name=match[1].replace(/[|•·:：]/g,' ').trim(),amount=Number(match[2].replace(/,/g,''));name=name.replace(/^[^가-힣A-Za-z]+/,'').trim();
+  if(name.length<2||!amount||/합계|총액|이번달|지난달|카드값|결제예정|소비금액/.test(name))continue;
+  if(out.some(x=>x.name===name&&x.amount===amount))continue;
+  let assetCat=/배당/.test(name)?'배당금':/예수금|현금잔고/.test(name)?'예수금':/적금/.test(name)?'적금':/예금/.test(name)?'예금':/평가금액|평가손익|주식잔고|보유자산/.test(name)?'평가금액':'';out.push(assetCat?{name,amount,category:assetCat,type:'asset'}:{name,amount,category:autoCat(name),type:classifyType(name)});
+ }
+ return out;
+}
+function renderPending(){
+ $('importCard').classList.remove('hidden');$('importCount').textContent=pending.length+'개 항목';
+ $('importList').innerHTML='';
+ pending.forEach((it,i)=>{const d=document.createElement('div');d.className='item';d.innerHTML=`<div class="itemtop"><input class="editname" value="${esc(it.name)}"><input class="amount" type="number" min="0" value="${it.amount}"><button class="danger">삭제</button></div><div class="itemsub"><label>반영 구분</label><select class="kind parent"><option value="expense" ${it.type==='expense'?'selected':''}>지출</option><option value="income" ${it.type==='income'?'selected':''}>수입</option><option value="transfer" ${it.type==='transfer'?'selected':''}>저축·이체(지출합계 제외)</option><option value="asset" ${it.type==='asset'?'selected':''}>투자·저축 자산</option></select><select class="parent cat">${(defaultCats.expense.concat(['저축·투자','기타'],defaultCats.income,assetCategories.투자,assetCategories.저축)).map(c=>`<option ${c===it.category?'selected':''}>${c}</option>`).join('')}</select></div>`;
+ d.querySelector('.editname').oninput=e=>it.name=e.target.value;d.querySelector('.amount').oninput=e=>it.amount=Number(e.target.value)||0;d.querySelector('.kind').onchange=e=>it.type=e.target.value;d.querySelector('.cat').onchange=e=>it.category=e.target.value;d.querySelector('button').onclick=()=>{pending.splice(i,1);renderPending()};$('importList').append(d)});
+}
+$('addImport').onclick=()=>{pending.push({name:'새 항목',amount:0,category:'기타',type:'expense'});renderPending()};
+$('saveImport').onclick=()=>{
+ const m=getMonth();pending.forEach(it=>{if(!it.name.trim())return;if(it.type==='asset'){m.assets.push({name:it.name,amount:it.amount,category:it.category||'평가금액',author:$('memberName').value.trim()||'미지정',createdAt:Date.now(),updatedAt:Date.now()});return;}let type=it.type==='income'?'income':(it.type==='transfer'?'transfer':'expense');m[type].push({name:it.name,amount:it.amount,category:it.category||'기타',author:$('memberName').value.trim()||'미지정',createdAt:Date.now(),updatedAt:Date.now()})});
+ persist();pending=[];$('importCard').classList.add('hidden');$('ocrProgress').textContent='가계부에 반영했어요!';render();
+};
+$('exportData').onclick=()=>{persist();let a=document.createElement('a'),blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});a.href=URL.createObjectURL(blob);a.download='우리집머니로그_백업.json';a.click();URL.revokeObjectURL(a.href)};
+$('importDataBtn').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());db=mergeDB(db,normalizeDb(d));persist();render();alert('백업 데이터를 불러왔어요.')}catch{alert('백업 파일을 읽지 못했어요.')}e.target.value=''};
+$('shareImage').onclick=()=>{
+ const m=getMonth(),c=document.createElement('canvas');c.width=900;c.height=600;const x=c.getContext('2d');x.fillStyle='#f5f6fa';x.fillRect(0,0,900,600);x.fillStyle='#172033';x.font='bold 38px sans-serif';x.fillText('우리집 머니로그 · '+$('month').value,55,70);
+ x.font='24px sans-serif';x.fillStyle='#159b72';x.fillText('수입  '+fmt(m.dailyTransactions.filter(t=>t.type==='income'&&!t.deletedAt).reduce((s,a)=>s+a.amount,0)),55,140);x.fillStyle='#e35b67';x.fillText('지출  '+fmt(m.dailyTransactions.filter(t=>t.type==='expense'&&!t.deletedAt).reduce((s,a)=>s+a.amount,0)),55,190);x.fillStyle='#4568e8';let av=m.assets.filter(a=>!a.deletedAt&&a.category!=='배당금').reduce((s,a)=>s+(Number(a.amount)||0),0);x.fillText('투자·저축 자산  '+fmt(av),55,235);
+ if($('showCats').checked){x.fillStyle='#172033';x.font='bold 25px sans-serif';x.fillText('대분류별 지출',55,260);let sums={};m.dailyTransactions.filter(t=>t.type==='expense'&&!t.deletedAt).forEach(a=>sums[a.category]=(sums[a.category]||0)+a.amount);x.font='21px sans-serif';Object.entries(sums).sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([k,v],i)=>x.fillText(k+'   '+fmt(v),65,310+i*34))}
+ c.toBlob(b=>{let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='머니로그_'+$('month').value+'.png';a.click();URL.revokeObjectURL(a.href)});
+};
+render();
+// 새로 접속했을 때 저장된 공동 가계부 연결을 복구한다.
+// 기존 별칭은 attachRoom 내부에서 로컬 값과 공동 값을 병합한 뒤 동기화한다.
+if(savedRoom && $('firebaseConfig').value.trim()){
+ ensureFirebase().then(()=>attachRoom(savedRoom)).catch(e=>{
+  console.warn('공동 가계부 자동 재연결 실패',e);
+  setSyncStatus('공동 가계부 자동 연결에 실패했어요. 기기에 저장된 별칭은 유지돼요.','연결 확인 필요');
+ });
+}
+</script>
+</body></html>
